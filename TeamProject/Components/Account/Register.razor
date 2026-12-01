@@ -1,0 +1,64 @@
+@page "/account/register"
+@* Static SSR, как и вход *@
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Nav
+
+<PageTitle>Регистрация</PageTitle>
+
+<h1>Регистрация</h1>
+
+@if (errors.Count > 0)
+{
+    <div class="alert alert-danger">
+        @foreach (var e in errors) { <div>@e</div> }
+    </div>
+}
+
+<EditForm Model="Input" method="post" OnValidSubmit="RegisterAsync" FormName="register" style="max-width: 400px">
+    <DataAnnotationsValidator />
+    <div class="mb-3">
+        <label class="form-label">Почта</label>
+        <InputText class="form-control" @bind-Value="Input.Email" autocomplete="username" />
+        <ValidationMessage For="() => Input.Email" class="text-danger" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Пароль</label>
+        <InputText type="password" class="form-control" @bind-Value="Input.Password" autocomplete="new-password" />
+        <ValidationMessage For="() => Input.Password" class="text-danger" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Пароль ещё раз</label>
+        <InputText type="password" class="form-control" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
+        <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
+    </div>
+    <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm] private RegisterModel Input { get; set; } = new();
+
+    private List<string> errors = [];
+
+    private async Task RegisterAsync()
+    {
+        // 1. Учётная запись (Identity сам хеширует пароль)
+        var user = new ApplicationUser { UserName = Input.Email, Email = Input.Email };
+        var result = await UserManager.CreateAsync(user, Input.Password);
+        if (!result.Succeeded)
+        {
+            errors = result.Errors.Select(e => e.Description).ToList();
+            return;
+        }
+
+        // 2. Роль обычного пользователя
+        await UserManager.AddToRoleAsync(user, DbSeeder.UserRole);
+
+        // 3. TODO (урок 6): если в проекте есть «профиль» (ученик, читатель, игрок),
+        //    создайте его здесь и свяжите с user.Id — образец в Arena/Components/Account/Register.razor (там создаётся игрок)
+
+        // 4. Сразу входим
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        Nav.NavigateTo("/", forceLoad: true);
+    }
+}

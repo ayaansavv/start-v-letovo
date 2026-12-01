@@ -1,0 +1,19 @@
+@page "/"
+
+<PageTitle>Старт в Летово</PageTitle>
+
+<h1>Старт в Летово</h1>
+<p class="lead">
+    Новички Летово приходят 1 сентября и не знают, какие темы одноклассники уже прошли.
+    Здесь можно узнать это заранее, проверить себя самотестом и прочитать памятку от старших учеников.
+</p>
+<p>Для кого: школьники, поступившие в Летово в 7–9 класс, — летом, до начала учёбы.</p>
+
+<AuthorizeView>
+    <Authorized>
+        <p>Вы вошли как <b>@context.User.Identity?.Name</b>.</p>
+    </Authorized>
+    <NotAuthorized>
+        <p><a href="account/register">Зарегистрируйтесь</a> или <a href="account/login">войдите</a>.</p>
+    </NotAuthorized>
+</AuthorizeView>

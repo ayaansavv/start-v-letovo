@@ -1,0 +1,65 @@
+@page "/account/login"
+@* Без @rendermode: страница работает в режиме Static SSR (обычная HTML-форма).
+   Только так сервер может выставить cookie входа в HTTP-ответе. *@
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Nav
+
+<PageTitle>Вход</PageTitle>
+
+<h1>Вход</h1>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<EditForm Model="Input" method="post" OnValidSubmit="LoginAsync" FormName="login" style="max-width: 400px">
+    <DataAnnotationsValidator />
+    <div class="mb-3">
+        <label class="form-label">Почта</label>
+        <InputText class="form-control" @bind-Value="Input.Email" autocomplete="username" />
+        <ValidationMessage For="() => Input.Email" class="text-danger" />
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Пароль</label>
+        <InputText type="password" class="form-control" @bind-Value="Input.Password" autocomplete="current-password" />
+        <ValidationMessage For="() => Input.Password" class="text-danger" />
+    </div>
+    <div class="form-check mb-3">
+        <InputCheckbox class="form-check-input" @bind-Value="Input.RememberMe" id="remember" />
+        <label class="form-check-label" for="remember">Запомнить меня</label>
+    </div>
+    <button type="submit" class="btn btn-primary">Войти</button>
+    <a class="btn btn-link" href="account/register">Регистрация</a>
+</EditForm>
+
+@code {
+    [SupplyParameterFromForm] private LoginModel Input { get; set; } = new();
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? error;
+
+    private async Task LoginAsync()
+    {
+        // lockoutOnFailure: true — после 5 неверных паролей вход блокируется на 5 минут
+        var result = await SignInManager.PasswordSignInAsync(
+            Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+
+        if (result.Succeeded)
+        {
+            Nav.NavigateTo(SafeReturnUrl(), forceLoad: true);
+            return;
+        }
+
+        error = result.IsLockedOut
+            ? "Слишком много неудачных попыток. Попробуйте через 5 минут."
+            : "Неверная почта или пароль.";
+    }
+
+    // Возвращаем только на свои страницы — защита от перенаправления на чужой сайт
+    private string SafeReturnUrl() =>
+        !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/')
+            && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
+            ? ReturnUrl
+            : "/";
+}

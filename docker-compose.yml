@@ -1,0 +1,35 @@
+# Запуск: скопируйте .env.example в .env, затем `docker compose up --build`
+# Приложение: http://localhost:8080
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Задайте DB_PASSWORD в файле .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # данные переживают пересоздание контейнера
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      retries: 10
+
+  web:
+    build: ./TeamProject
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Default: "Host=db;Database=app;Username=app;Password=${DB_PASSWORD}"
+      Seed__AdminPassword: ${ADMIN_PASSWORD}
+      DataProtection__KeysPath: /keys
+      TZ: ${TZ:-Europe/Moscow}            # часовой пояс: иначе в контейнере UTC
+    volumes:
+      - dpkeys:/keys
+    depends_on:
+      db:
+        condition: service_healthy        # ждём, пока PostgreSQL реально готов
+
+volumes:
+  pgdata:
+  dpkeys:

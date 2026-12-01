@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="TeamProject/TeamProject.csproj" />
+  <Project Path="TeamProject.Tests/TeamProject.Tests.csproj" />
+</Solution>

@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+
+<nav class="navbar navbar-expand bg-dark navbar-dark mb-4">
+    <div class="container">
+        <a class="navbar-brand" href="">Старт в Летово</a>
+        <ul class="navbar-nav me-auto">
+            @* TODO: пункты меню вашего проекта *@
+            <AuthorizeView Roles="Admin">
+                <li class="nav-item"><NavLink class="nav-link" href="admin">Администрирование</NavLink></li>
+            </AuthorizeView>
+        </ul>
+        <AuthorizeView>
+            <Authorized>
+                <span class="navbar-text me-3">@context.User.Identity?.Name</span>
+                <form action="account/logout" method="post" class="d-inline">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-outline-light btn-sm">Выйти</button>
+                </form>
+            </Authorized>
+            <NotAuthorized>
+                <a class="btn btn-outline-light btn-sm me-2" href="account/login">Войти</a>
+                <a class="btn btn-light btn-sm" href="account/register">Регистрация</a>
+            </NotAuthorized>
+        </AuthorizeView>
+    </div>
+</nav>
+
+<main class="container">
+    @Body
+</main>
+
+<div id="blazor-error-ui" data-nosnippet>
+    Произошла ошибка. <a href="" class="reload">Обновить страницу</a>
+    <span class="dismiss">✕</span>
+</div>

@@ -1,0 +1,54 @@
+// Старт в Летово — схема для dbdiagram.io (вставить в левое окно редактора)
+
+Table students {
+  id integer [pk, increment]
+  nickname varchar(30) [not null, unique]
+  grade smallint [not null, note: 'CHECK 7–11: класс, в который поступил']
+  created_at timestamptz [not null, default: `now()`]
+  Note: 'Ученик-новичок'
+}
+
+Table topics {
+  id integer [pk, increment]
+  subject varchar(20) [not null, note: "CHECK: 'Математика' или 'Геометрия'"]
+  grade smallint [not null, note: 'CHECK 7–11: в каком классе тему проходят']
+  semester smallint [not null, note: 'CHECK 1 или 2']
+  title varchar(150) [not null]
+  summary text
+  read_more_url varchar(300)
+  sort_order smallint [not null, default: 1]
+  indexes {
+    (subject, grade, title) [unique]
+  }
+  Note: 'Тема программы — главная сущность'
+}
+
+Table questions {
+  id integer [pk, increment]
+  topic_id integer [not null]
+  question_text text [not null]
+  correct_answer varchar(50) [not null]
+  sort_order smallint [not null, default: 1]
+  indexes {
+    (topic_id, sort_order) [unique]
+  }
+  Note: 'Вопрос самотеста'
+}
+
+Table topic_progress {
+  id integer [pk, increment]
+  student_id integer [not null]
+  topic_id integer [not null]
+  correct_count smallint [not null, note: 'CHECK >= 0 и <= total_count']
+  total_count smallint [not null, note: 'CHECK > 0']
+  checked_at timestamptz [not null, default: `now()`]
+  indexes {
+    (student_id, topic_id) [unique]
+    topic_id
+  }
+  Note: 'Результат самотеста — таблица-связка M : N'
+}
+
+Ref: topic_progress.student_id > students.id [delete: cascade]
+Ref: topic_progress.topic_id > topics.id [delete: cascade]
+Ref: questions.topic_id > topics.id [delete: cascade]
