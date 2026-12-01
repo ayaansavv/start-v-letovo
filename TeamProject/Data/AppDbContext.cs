@@ -8,15 +8,65 @@ namespace TeamProject.Data;
 public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<ApplicationUser>(options)
 {
-    // TODO (урок 4): таблицы вашего проекта, например
-    // public DbSet<Book> Books => Set<Book>();
+    // Таблицы проекта. Имя свойства становится именем таблицы: TopicProgress → topic_progress.
+    public DbSet<Student> Students => Set<Student>();
+    public DbSet<Topic> Topics => Set<Topic>();
+    public DbSet<Question> Questions => Set<Question>();
+    public DbSet<TopicProgress> TopicProgress => Set<TopicProgress>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
         base.OnModelCreating(b); // обязательно первой строкой: настраивает таблицы Identity
 
-        // TODO (урок 4): уникальные индексы, CHECK-ограничения и связи, например
-        // b.Entity<Book>().HasIndex(x => x.Title).IsUnique();
+        // Правила из db/schema.sql. Внутри CHECK пишем имена столбцов уже в snake_case,
+        // потому что это кусок SQL, который попадёт в базу как есть.
+
+        b.Entity<Student>(e =>
+        {
+            e.HasIndex(x => x.Nickname).IsUnique();                       // ник не повторяется
+            e.ToTable(t => t.HasCheckConstraint("ck_students_grade", "grade BETWEEN 7 AND 11"));
+        });
+
+        b.Entity<Topic>(e =>
+        {
+            e.HasIndex(x => new { x.Subject, x.Grade, x.Title }).IsUnique(); // тема не дублируется в классе
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия')");
+                t.HasCheckConstraint("ck_topics_grade", "grade BETWEEN 7 AND 11");
+                t.HasCheckConstraint("ck_topics_semester", "semester IN (1, 2)");
+                t.HasCheckConstraint("ck_topics_sort_order", "sort_order > 0");
+            });
+        });
+
+        b.Entity<Question>(e =>
+        {
+            e.HasOne(x => x.Topic)
+                .WithMany(t => t.Questions)
+                .HasForeignKey(x => x.TopicId)
+                .OnDelete(DeleteBehavior.Cascade);                         // удалили тему — удалились вопросы
+            e.HasIndex(x => new { x.TopicId, x.SortOrder }).IsUnique();   // порядок вопросов не повторяется
+            e.ToTable(t => t.HasCheckConstraint("ck_questions_sort_order", "sort_order > 0"));
+        });
+
+        b.Entity<TopicProgress>(e =>
+        {
+            e.HasOne(x => x.Student)
+                .WithMany(s => s.Progress)
+                .HasForeignKey(x => x.StudentId)
+                .OnDelete(DeleteBehavior.Cascade);                         // удалили ученика — удалились результаты
+            e.HasOne(x => x.Topic)
+                .WithMany(t => t.Progress)
+                .HasForeignKey(x => x.TopicId)
+                .OnDelete(DeleteBehavior.Cascade);                         // удалили тему — удалились результаты
+            e.HasIndex(x => new { x.StudentId, x.TopicId }).IsUnique();   // по теме одна отметка
+            e.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_topic_progress_correct", "correct_count >= 0");
+                t.HasCheckConstraint("ck_topic_progress_total", "total_count > 0");
+                t.HasCheckConstraint("ck_topic_progress_correct_le_total", "correct_count <= total_count");
+            });
+        });
 
         UseSnakeCaseNames(b);
     }

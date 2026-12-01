@@ -266,6 +266,193 @@ namespace TeamProject.Migrations
                     b.ToTable("asp_net_users", (string)null);
                 });
 
+            modelBuilder.Entity("TeamProject.Data.Question", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CorrectAnswer")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("correct_answer");
+
+                    b.Property<string>("QuestionText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("question_text");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.Property<int>("TopicId")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_questions");
+
+                    b.HasIndex("TopicId", "SortOrder")
+                        .IsUnique()
+                        .HasDatabaseName("ix_questions_topic_id_sort_order");
+
+                    b.ToTable("questions", t =>
+                        {
+                            t.HasCheckConstraint("ck_questions_sort_order", "sort_order > 0");
+                        });
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Student", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<short>("Grade")
+                        .HasColumnType("smallint")
+                        .HasColumnName("grade");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("nickname");
+
+                    b.HasKey("Id")
+                        .HasName("pk_students");
+
+                    b.HasIndex("Nickname")
+                        .IsUnique()
+                        .HasDatabaseName("ix_students_nickname");
+
+                    b.ToTable("students", t =>
+                        {
+                            t.HasCheckConstraint("ck_students_grade", "grade BETWEEN 7 AND 11");
+                        });
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Topic", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<short>("Grade")
+                        .HasColumnType("smallint")
+                        .HasColumnName("grade");
+
+                    b.Property<string>("ReadMoreUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("read_more_url");
+
+                    b.Property<short>("Semester")
+                        .HasColumnType("smallint")
+                        .HasColumnName("semester");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("subject");
+
+                    b.Property<string>("Summary")
+                        .HasColumnType("text")
+                        .HasColumnName("summary");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)")
+                        .HasColumnName("title");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topics");
+
+                    b.HasIndex("Subject", "Grade", "Title")
+                        .IsUnique()
+                        .HasDatabaseName("ix_topics_subject_grade_title");
+
+                    b.ToTable("topics", t =>
+                        {
+                            t.HasCheckConstraint("ck_topics_grade", "grade BETWEEN 7 AND 11");
+
+                            t.HasCheckConstraint("ck_topics_semester", "semester IN (1, 2)");
+
+                            t.HasCheckConstraint("ck_topics_sort_order", "sort_order > 0");
+
+                            t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия')");
+                        });
+                });
+
+            modelBuilder.Entity("TeamProject.Data.TopicProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CheckedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("checked_at");
+
+                    b.Property<short>("CorrectCount")
+                        .HasColumnType("smallint")
+                        .HasColumnName("correct_count");
+
+                    b.Property<int>("StudentId")
+                        .HasColumnType("integer")
+                        .HasColumnName("student_id");
+
+                    b.Property<int>("TopicId")
+                        .HasColumnType("integer")
+                        .HasColumnName("topic_id");
+
+                    b.Property<short>("TotalCount")
+                        .HasColumnType("smallint")
+                        .HasColumnName("total_count");
+
+                    b.HasKey("Id")
+                        .HasName("pk_topic_progress");
+
+                    b.HasIndex("TopicId")
+                        .HasDatabaseName("ix_topic_progress_topic_id");
+
+                    b.HasIndex("StudentId", "TopicId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_topic_progress_student_id_topic_id");
+
+                    b.ToTable("topic_progress", t =>
+                        {
+                            t.HasCheckConstraint("ck_topic_progress_correct", "correct_count >= 0");
+
+                            t.HasCheckConstraint("ck_topic_progress_correct_le_total", "correct_count <= total_count");
+
+                            t.HasCheckConstraint("ck_topic_progress_total", "total_count > 0");
+                        });
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -321,6 +508,51 @@ namespace TeamProject.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_asp_net_user_tokens_asp_net_users_user_id");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Question", b =>
+                {
+                    b.HasOne("TeamProject.Data.Topic", "Topic")
+                        .WithMany("Questions")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_questions_topics_topic_id");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.TopicProgress", b =>
+                {
+                    b.HasOne("TeamProject.Data.Student", "Student")
+                        .WithMany("Progress")
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_progress_students_student_id");
+
+                    b.HasOne("TeamProject.Data.Topic", "Topic")
+                        .WithMany("Progress")
+                        .HasForeignKey("TopicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_topic_progress_topics_topic_id");
+
+                    b.Navigation("Student");
+
+                    b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Student", b =>
+                {
+                    b.Navigation("Progress");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Topic", b =>
+                {
+                    b.Navigation("Progress");
+
+                    b.Navigation("Questions");
                 });
 #pragma warning restore 612, 618
         }
