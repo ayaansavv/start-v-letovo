@@ -1,5 +1,6 @@
 using TeamProject.Components;
 using TeamProject.Data;
+using TeamProject.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -53,8 +54,9 @@ var keysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(keysPath))
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
-// Наши сервисы (урок 5), например:
-// builder.Services.AddScoped<BookService>();
+// Наши сервисы (урок 5)
+builder.Services.AddScoped<TopicService>();
+builder.Services.AddScoped<QuestionService>();
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 

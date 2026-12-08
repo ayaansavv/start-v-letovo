@@ -1,0 +1,104 @@
+@page "/topics/new"
+@page "/topics/{Id:int}/edit"
+@rendermode InteractiveServer
+@inject TopicService TopicService
+@inject NavigationManager Nav
+
+<PageTitle>@(Id is null ? "Новая тема" : "Изменить тему")</PageTitle>
+<h1>@(Id is null ? "Новая тема" : "Изменить тему")</h1>
+
+@if (notFound)
+{
+    <p>Тема не найдена. <a href="topics">К списку</a></p>
+}
+else if (form is not null)
+{
+    <EditForm Model="form" OnValidSubmit="SaveAsync" style="max-width: 600px">
+        <DataAnnotationsValidator />
+        @if (error is not null)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        <div class="mb-3">
+            <label class="form-label">Предмет</label>
+            <InputSelect class="form-select" @bind-Value="form.Subject">
+                @foreach (var s in TopicForm.SubjectOptions)
+                {
+                    <option value="@s">@s</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => form.Subject" class="text-danger" />
+        </div>
+        <div class="row">
+            <div class="col mb-3">
+                <label class="form-label">Класс</label>
+                <InputSelect class="form-select" @bind-Value="form.Grade">
+                    @for (var g = 7; g <= 11; g++)
+                    {
+                        <option value="@g">@g</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => form.Grade" class="text-danger" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Полугодие</label>
+                <InputSelect class="form-select" @bind-Value="form.Semester">
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                </InputSelect>
+                <ValidationMessage For="() => form.Semester" class="text-danger" />
+            </div>
+            <div class="col mb-3">
+                <label class="form-label">Порядок в полугодии</label>
+                <InputNumber class="form-control" @bind-Value="form.SortOrder" ParsingErrorMessage="Порядок — целое число" />
+                <ValidationMessage For="() => form.SortOrder" class="text-danger" />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Название</label>
+            <InputText class="form-control" @bind-Value="form.Title" />
+            <ValidationMessage For="() => form.Title" class="text-danger" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Коротко: что нужно знать</label>
+            <InputTextArea class="form-control" rows="3" @bind-Value="form.Summary" />
+            <ValidationMessage For="() => form.Summary" class="text-danger" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Ссылка «Что почитать?»</label>
+            <InputText class="form-control" placeholder="https://..." @bind-Value="form.ReadMoreUrl" />
+            <ValidationMessage For="() => form.ReadMoreUrl" class="text-danger" />
+        </div>
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <a class="btn btn-link" href="topics">Отмена</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private TopicForm? form;
+    private bool notFound;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        notFound = false;
+        error = null;
+        if (Id is null)
+        {
+            form = new TopicForm();
+        }
+        else
+        {
+            form = await TopicService.GetFormAsync(Id.Value);
+            notFound = form is null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        error = await TopicService.SaveAsync(Id, form!);
+        if (error is null) Nav.NavigateTo("topics");
+    }
+}

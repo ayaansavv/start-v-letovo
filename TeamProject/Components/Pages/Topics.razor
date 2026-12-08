@@ -1,0 +1,73 @@
+@page "/topics"
+@rendermode InteractiveServer
+@inject TopicService TopicService
+
+<PageTitle>Темы</PageTitle>
+<h1>Темы программы</h1>
+<a class="btn btn-primary mb-3" href="topics/new">Добавить тему</a>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (topics is null)
+{
+    <p>Загрузка...</p>
+}
+else if (topics.Count == 0)
+{
+    <p>Пока ничего нет.</p>
+}
+else
+{
+    @if (deleteCandidate is not null)
+    {
+        <div class="alert alert-warning">
+            Тема удалится вместе со своими вопросами и результатами учеников. Чтобы подтвердить, нажмите «Точно удалить?» ещё раз.
+        </div>
+    }
+    <table class="table">
+        <thead><tr><th>Предмет</th><th>Класс</th><th>Полугодие</th><th>№</th><th>Тема</th><th>Вопросов</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var t in topics)
+            {
+                <tr>
+                    <td>@t.Subject</td>
+                    <td>@t.Grade</td>
+                    <td>@t.Semester</td>
+                    <td>@t.SortOrder</td>
+                    <td>@t.Title</td>
+                    <td>@t.QuestionCount</td>
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" href="topics/@t.Id/edit">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(t.Id)">
+                            @(deleteCandidate == t.Id ? "Точно удалить?" : "Удалить")
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<TopicRow>? topics;
+    private int? deleteCandidate;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+        => topics = await TopicService.GetAllAsync();
+
+    private async Task DeleteAsync(int id)
+    {
+        if (deleteCandidate != id)
+        {
+            deleteCandidate = id;
+            return;
+        }
+        error = await TopicService.DeleteAsync(id);
+        deleteCandidate = null;
+        topics = await TopicService.GetAllAsync();
+    }
+}

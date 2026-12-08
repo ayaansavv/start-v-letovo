@@ -1,0 +1,78 @@
+@page "/questions/new"
+@page "/questions/{Id:int}/edit"
+@rendermode InteractiveServer
+@inject QuestionService QuestionService
+@inject NavigationManager Nav
+
+<PageTitle>@(Id is null ? "Новый вопрос" : "Изменить вопрос")</PageTitle>
+<h1>@(Id is null ? "Новый вопрос" : "Изменить вопрос")</h1>
+
+@if (notFound)
+{
+    <p>Вопрос не найден. <a href="questions">К списку</a></p>
+}
+else if (form is not null)
+{
+    <EditForm Model="form" OnValidSubmit="SaveAsync" style="max-width: 600px">
+        <DataAnnotationsValidator />
+        @if (error is not null)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
+        <div class="mb-3">
+            <label class="form-label">Тема</label>
+            <InputSelect class="form-select" @bind-Value="form.TopicId">
+                <option value="">— выберите —</option>
+                @foreach (var t in topics)
+                {
+                    <option value="@t.Id">@t.Title (@t.Subject, @t.Grade класс)</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => form.TopicId" class="text-danger" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Вопрос</label>
+            <InputTextArea class="form-control" rows="3" @bind-Value="form.QuestionText" />
+            <ValidationMessage For="() => form.QuestionText" class="text-danger" />
+        </div>
+        <div class="mb-3">
+            <label class="form-label">Правильный ответ</label>
+            <InputText class="form-control" @bind-Value="form.CorrectAnswer" />
+            <div class="form-text">Одно число или одно слово: так самотест проверит ответ автоматически.</div>
+            <ValidationMessage For="() => form.CorrectAnswer" class="text-danger" />
+        </div>
+        <button type="submit" class="btn btn-success">Сохранить</button>
+        <a class="btn btn-link" href="questions">Отмена</a>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private QuestionForm? form;
+    private List<TopicOption> topics = [];
+    private bool notFound;
+    private string? error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        topics = await QuestionService.GetTopicsAsync();
+        notFound = false;
+        error = null;
+        if (Id is null)
+        {
+            form = new QuestionForm();
+        }
+        else
+        {
+            form = await QuestionService.GetFormAsync(Id.Value);
+            notFound = form is null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        error = await QuestionService.SaveAsync(Id, form!);
+        if (error is null) Nav.NavigateTo("questions");
+    }
+}

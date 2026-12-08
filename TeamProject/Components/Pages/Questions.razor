@@ -1,0 +1,68 @@
+@page "/questions"
+@rendermode InteractiveServer
+@inject QuestionService QuestionService
+
+<PageTitle>Вопросы самотеста</PageTitle>
+<h1>Вопросы самотеста</h1>
+<a class="btn btn-primary mb-3" href="questions/new">Добавить вопрос</a>
+
+@if (error is not null)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+@if (questions is null)
+{
+    <p>Загрузка...</p>
+}
+else if (questions.Count == 0)
+{
+    <p>Пока ничего нет.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Тема</th><th>№</th><th>Вопрос</th><th>Правильный ответ</th><th></th></tr></thead>
+        <tbody>
+            @foreach (var q in questions)
+            {
+                <tr>
+                    <td>
+                        @q.TopicTitle
+                        <div class="small text-muted">@q.Subject, @q.Grade класс</div>
+                    </td>
+                    <td>@q.SortOrder</td>
+                    <td>@q.QuestionText</td>
+                    <td>@q.CorrectAnswer</td>
+                    <td class="text-nowrap">
+                        <a class="btn btn-sm btn-outline-secondary" href="questions/@q.Id/edit">Изменить</a>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(q.Id)">
+                            @(deleteCandidate == q.Id ? "Точно удалить?" : "Удалить")
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<QuestionRow>? questions;
+    private int? deleteCandidate;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+        => questions = await QuestionService.GetAllAsync();
+
+    private async Task DeleteAsync(int id)
+    {
+        if (deleteCandidate != id)
+        {
+            deleteCandidate = id;
+            return;
+        }
+        error = await QuestionService.DeleteAsync(id);
+        deleteCandidate = null;
+        questions = await QuestionService.GetAllAsync();
+    }
+}
