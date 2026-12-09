@@ -1,0 +1,90 @@
+@page "/test/{TopicId:int}"
+@rendermode InteractiveServer
+@inject NewcomerService NewcomerService
+
+<PageTitle>Самотест</PageTitle>
+
+@if (notFound)
+{
+    <p>Тема не найдена. <a href="">На главную</a></p>
+}
+else if (test is not null)
+{
+    <p><a href="map/@Uri.EscapeDataString(test.Subject)">← Карта тем: @test.Subject</a></p>
+    <h1>Самотест: @test.Title</h1>
+    <p class="text-muted">@test.Subject, @test.Grade класс. Ответ — одно число или одно слово.</p>
+
+    @if (test.Questions.Count == 0)
+    {
+        <p>Вопросов по этой теме пока нет.</p>
+    }
+    else
+    {
+        <ol class="ps-3">
+            @foreach (var q in test.Questions)
+            {
+                <li class="mb-3">
+                    <div class="mb-1">@q.Text</div>
+                    <div class="d-flex align-items-center gap-2" style="max-width: 360px">
+                        <input class="form-control" @bind="answers[q.Id]" disabled="@(result is not null)" />
+                        @if (result is not null)
+                        {
+                            @if (result.CorrectIds.Contains(q.Id))
+                            {
+                                <span class="text-success fw-semibold">верно</span>
+                            }
+                            else
+                            {
+                                <span class="text-danger fw-semibold">неверно</span>
+                            }
+                        }
+                    </div>
+                </li>
+            }
+        </ol>
+
+        @if (result is null)
+        {
+            <button class="btn btn-success" @onclick="CheckAsync">Проверить</button>
+        }
+        else
+        {
+            <div class="alert @(result.Status == ProgressStatus.Known ? "alert-success" : "alert-warning")">
+                Верно @result.Correct из @result.Total. Отметка: <b>@result.Status</b>.
+            </div>
+            <button class="btn btn-outline-primary" @onclick="Retry">Пройти ещё раз</button>
+        }
+    }
+}
+
+@code {
+    [Parameter] public int TopicId { get; set; }
+
+    private SelfTest? test;
+    private bool notFound;
+    private Dictionary<int, string> answers = new();
+    private TestResult? result;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        test = await NewcomerService.GetTestAsync(TopicId);
+        notFound = test is null;
+        result = null;
+        answers = new();
+        if (test is not null)
+        {
+            foreach (var q in test.Questions)
+                answers[q.Id] = "";
+        }
+    }
+
+    private async Task CheckAsync()
+        => result = await NewcomerService.CheckAsync(TopicId, answers);
+
+    private void Retry()
+    {
+        foreach (var id in answers.Keys.ToList())
+            answers[id] = "";
+        result = null;
+    }
+}

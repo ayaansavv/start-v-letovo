@@ -57,6 +57,7 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 // Наши сервисы (урок 5)
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddScoped<QuestionService>();
+builder.Services.AddScoped<NewcomerService>();
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 

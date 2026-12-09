@@ -7,6 +7,9 @@ public static class AnswerRule
     public static string Normalize(string answer) =>
         answer.Trim().Replace(',', '.').ToLowerInvariant();
 
+    public static bool IsCorrect(string? given, string correct) =>
+        given is not null && Normalize(given) == Normalize(correct);
+
     public static string? Check(string answer)
     {
         var normalized = Normalize(answer);

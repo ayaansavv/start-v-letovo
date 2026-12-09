@@ -1,4 +1,5 @@
 @page "/"
+@inject NewcomerService NewcomerService
 
 <PageTitle>Старт в Летово</PageTitle>
 
@@ -9,6 +10,34 @@
 </p>
 <p>Для кого: школьники, поступившие в Летово в 7–9 класс, — летом, до начала учёбы.</p>
 
+<h2 class="h4 mt-4">Выбери предмет</h2>
+@if (student is null)
+{
+    <p class="text-muted">Демо-ученика нет в базе. Перезапустите приложение: DbSeeder добавит начальные данные.</p>
+}
+else
+{
+    <p class="text-muted small">Пока вход не связан с учеником, показан демо-ученик @student.Nickname, @student.Grade класс.</p>
+    <div class="row g-3 mb-4">
+        @foreach (var s in subjects)
+        {
+            <div class="col-md-6">
+                <div class="card h-100">
+                    <div class="card-body">
+                        <h3 class="h5 card-title">@s.Subject</h3>
+                        <p class="mb-1">Одноклассники уже прошли тем: <b>@s.Total</b></p>
+                        <p class="mb-2">Проверено самотестом: <b>@s.Checked</b> · Знаю: <b>@s.Known</b></p>
+                        <div class="progress mb-3" style="height: 8px">
+                            <div class="progress-bar bg-success" style="width: @Percent(s)%"></div>
+                        </div>
+                        <a class="btn btn-primary" href="map/@Uri.EscapeDataString(s.Subject)">Открыть карту тем</a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
 <AuthorizeView>
     <Authorized>
         <p>Вы вошли как <b>@context.User.Identity?.Name</b>.</p>
@@ -17,3 +46,17 @@
         <p><a href="account/register">Зарегистрируйтесь</a> или <a href="account/login">войдите</a>.</p>
     </NotAuthorized>
 </AuthorizeView>
+
+@code {
+    private StudentInfo? student;
+    private List<SubjectSummary> subjects = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        student = await NewcomerService.GetDemoStudentAsync();
+        if (student is not null)
+            subjects = await NewcomerService.GetSubjectsAsync(student);
+    }
+
+    private static int Percent(SubjectSummary s) => s.Total == 0 ? 0 : s.Known * 100 / s.Total;
+}
