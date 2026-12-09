@@ -38,7 +38,7 @@ else
                     <td>@t.Semester</td>
                     <td>@t.SortOrder</td>
                     <td>@t.Title</td>
-                    <td>@t.QuestionCount</td>
+                    <td>@t.Questions.Count</td>
                     <td class="text-nowrap">
                         <a class="btn btn-sm btn-outline-secondary" href="topics/@t.Id/edit">Изменить</a>
                         <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(t.Id)">
@@ -52,7 +52,7 @@ else
 }
 
 @code {
-    private List<TopicRow>? topics;
+    private List<Topic>? topics;
     private int? deleteCandidate;
     private string? error;
 

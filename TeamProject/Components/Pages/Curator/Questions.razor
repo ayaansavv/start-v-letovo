@@ -28,8 +28,8 @@ else
             {
                 <tr>
                     <td>
-                        @q.TopicTitle
-                        <div class="small text-muted">@q.Subject, @q.Grade класс</div>
+                        @q.Topic.Title
+                        <div class="small text-muted">@q.Topic.Subject, @q.Topic.Grade класс</div>
                     </td>
                     <td>@q.SortOrder</td>
                     <td>@q.QuestionText</td>
@@ -47,7 +47,7 @@ else
 }
 
 @code {
-    private List<QuestionRow>? questions;
+    private List<Question>? questions;
     private int? deleteCandidate;
     private string? error;
 

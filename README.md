@@ -2,7 +2,6 @@
 
 Сайт для новичков школы Летово. Помогает за два месяца между выходом списков поступивших и 1 сентября узнать, какие темы одноклассники уже прошли, проверить себя самотестом и прочитать памятку от старших учеников.
 
-**Команда:** Саввинов Айаан. Резник Варя больше не участвует в проекте.
 
 ## Карточка идеи
 
@@ -43,16 +42,31 @@
 
 ## Где что лежит
 
+Сайт устроен слоями: **страница показывает → сервис решает → EF Core переводит C# в SQL → PostgreSQL хранит**. Страницы в базу не ходят, они только вызывают методы сервисов.
+
 | Путь | Что там |
 |---|---|
-| `TeamProject/Program.cs` | запуск сервера: сервисы и конвейер запросов |
-| `TeamProject/Components/Pages/` | страницы сайта. Для новичка: `Home` — выбор предмета, `TopicMap` — карта тем, `TopicTest` — самотест. Для куратора: `Topics` и `TopicEdit` — темы, `Questions` и `QuestionEdit` — вопросы |
-| `TeamProject/Services/` | сервисы (`NewcomerService` — экраны новичка, `TopicService`, `QuestionService` — данные куратора), модели форм и правило ответа `AnswerRule` |
+| `TeamProject/Components/Pages/Newcomer/` | экраны новичка: `Home` — выбор предмета, `TopicMap` — карта тем, `TopicTest` — самотест |
+| `TeamProject/Components/Pages/Curator/` | CRUD для куратора: `Topics` и `TopicEdit` — темы, `Questions` и `QuestionEdit` — вопросы |
+| `TeamProject/Components/Pages/Queries.razor` | урок 4: результаты трёх запросов из `db/queries.sql` |
+| `TeamProject/Services/TopicService.cs` | форма темы и CRUD тем (главная сущность) |
+| `TeamProject/Services/QuestionService.cs` | форма вопроса и CRUD вопросов (вторая сущность) |
+| `TeamProject/Services/NewcomerService.cs` | три запроса для экранов новичка и проверка самотеста |
+| `TeamProject/Services/AnswerRule.cs` | бизнес-правило: ответ — одно число или одно слово (чистая функция) |
 | `TeamProject/Data/` | сущности, `AppDbContext`, начальные данные (`DbSeeder`) |
 | `TeamProject/Migrations/` | миграции базы данных (создаёт `dotnet ef`) |
+| `TeamProject/Program.cs` | запуск: подключение к базе, регистрация сервисов (DI), конвейер запросов |
 | `TeamProject.Tests/` | модульные тесты |
 | `db/` | SQL-схема, тестовые данные, запросы и ER-диаграмма (урок 3) |
 | `docs/` | исследование и питч |
+
+## Как сайт связан с базой
+
+1. `TeamProject/appsettings.Development.json` хранит строку подключения `ConnectionStrings:Default`: база `teamproject` на `localhost:5432`, пользователь `teamproject` (его создаёт `db/create-team-user.sql`).
+2. `Program.cs` подключает базу: `AddDbContextFactory<AppDbContext>(opt => opt.UseNpgsql(connectionString))`.
+3. `Data/AppDbContext.cs` описывает таблицы (`DbSet`) и правила из `db/schema.sql`: CHECK, UNIQUE, каскадное удаление.
+4. При запуске `DbSeeder` применяет миграции из `Migrations/` (создаёт таблицы) и добавляет начальные данные, если таблицы пустые.
+5. Сервисы пишут запросы на LINQ, EF Core переводит их в SQL и отправляет в PostgreSQL. Каждый SQL-запрос виден в консоли, где запущен сайт.
 
 ## Must-истории и их статус
 

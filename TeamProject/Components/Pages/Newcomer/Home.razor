@@ -48,12 +48,12 @@ else
 </AuthorizeView>
 
 @code {
-    private StudentInfo? student;
+    private Student? student;
     private List<SubjectSummary> subjects = [];
 
     protected override async Task OnInitializedAsync()
     {
-        student = await NewcomerService.GetDemoStudentAsync();
+        student = await NewcomerService.GetStudentAsync();
         if (student is not null)
             subjects = await NewcomerService.GetSubjectsAsync(student);
     }

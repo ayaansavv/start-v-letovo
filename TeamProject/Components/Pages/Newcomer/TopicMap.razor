@@ -50,12 +50,12 @@ else
 @code {
     [Parameter] public string Subject { get; set; } = "";
 
-    private StudentInfo? student;
+    private Student? student;
     private List<MapTopic> topics = [];
 
     protected override async Task OnParametersSetAsync()
     {
-        student = await NewcomerService.GetDemoStudentAsync();
+        student = await NewcomerService.GetStudentAsync();
         topics = student is null ? [] : await NewcomerService.GetMapAsync(student, Subject);
     }
 

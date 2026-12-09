@@ -1,10 +1,10 @@
 @page "/queries"
-@using Microsoft.EntityFrameworkCore
-@inject IDbContextFactory<AppDbContext> DbFactory
+@inject NewcomerService NewcomerService
 
 @* Урок 4: три запроса из db/queries.sql, переписанные на LINQ.
-   Какой SQL построил EF Core, видно в консоли, где запущен `dotnet run`
-   (логи команд включены в appsettings.Development.json). *@
+   С урока 5 сами запросы живут в NewcomerService (страницы в базу не ходят),
+   а здесь видны их результаты. Какой SQL построил EF Core, смотрите в консоли,
+   где запущен сайт (лог команд включён в appsettings.Development.json). *@
 
 <PageTitle>Запросы на LINQ</PageTitle>
 
@@ -13,18 +13,18 @@
 @if (student is null)
 {
     <div class="alert alert-warning">
-        Демо-ученика «@DemoNickname» нет в базе. Перезапустите приложение: DbSeeder добавит начальные данные.
+        Демо-ученика нет в базе. Перезапустите приложение: DbSeeder добавит начальные данные.
     </div>
 }
 else
 {
     <p class="text-muted">
         Ученик: <b>@student.Nickname</b>, поступил в @student.Grade класс.
-        SQL каждого запроса смотрите в консоли, где запущен <code>dotnet run</code>.
+        SQL каждого запроса смотрите в консоли, где запущен сайт.
     </p>
 
     <h2 class="h4 mt-4">1. Главная: темы по предметам</h2>
-    <p>Темы младших классов — то, что одноклассники уже прошли.</p>
+    <p>Темы младших классов — то, что одноклассники уже прошли. Метод <code>NewcomerService.GetSubjectsAsync</code>.</p>
     <table class="table table-sm w-auto">
         <thead><tr><th>Предмет</th><th>Всего тем</th><th>Проверено</th><th>Знает</th></tr></thead>
         <tbody>
@@ -36,6 +36,7 @@ else
     </table>
 
     <h2 class="h4 mt-4">2. Карта тем по математике</h2>
+    <p>Метод <code>NewcomerService.GetMapAsync</code>: LEFT JOIN оставляет темы без результата, у них статус «не проверено».</p>
     <table class="table table-sm w-auto">
         <thead><tr><th>Класс</th><th>Полугодие</th><th>Тема</th><th>Статус</th><th>Что почитать</th></tr></thead>
         <tbody>
@@ -46,21 +47,22 @@ else
                     <td>@row.Semester</td>
                     <td>@row.Title</td>
                     <td>@row.Status</td>
-                    <td>@if (row.ReadMoreUrl is not null) { <a href="@row.ReadMoreUrl" target="_blank">ссылка</a> }</td>
+                    <td>@if (row.ReadMoreUrl is not null) { <a href="@row.ReadMoreUrl" target="_blank" rel="noopener noreferrer">ссылка</a> }</td>
                 </tr>
             }
         </tbody>
     </table>
 
     <h2 class="h4 mt-4">3. Самотест: вопросы темы «@TestTopicTitle»</h2>
-    @if (questions.Count == 0)
+    <p>Метод <code>NewcomerService.GetTestAsync</code>.</p>
+    @if (test is null || test.Questions.Count == 0)
     {
         <p>Вопросов нет.</p>
     }
     else
     {
         <ol>
-            @foreach (var q in questions)
+            @foreach (var q in test.Questions)
             {
                 <li>@q.Text</li>
             }
@@ -70,87 +72,24 @@ else
 }
 
 @code {
-    private const string DemoNickname = "newbie_9a";
     private const string TestTopicTitle = "Квадратные уравнения";
 
     private Student? student;
-    private List<SubjectRow> subjects = [];
-    private List<TopicRow> map = [];
-    private List<QuestionRow> questions = [];
+    private List<SubjectSummary> subjects = [];
+    private List<MapTopic> map = [];
+    private SelfTest? test;
 
     protected override async Task OnInitializedAsync()
     {
-        // Короткоживущий DbContext на одну операцию — его выдаёт фабрика (см. Program.cs).
-        await using var db = await DbFactory.CreateDbContextAsync();
-
-        student = await db.Students.AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Nickname == DemoNickname);
+        student = await NewcomerService.GetStudentAsync();
         if (student is null)
             return;
 
-        var studentId = student.Id;
-        var grade = student.Grade;
+        subjects = await NewcomerService.GetSubjectsAsync(student);
+        map = await NewcomerService.GetMapAsync(student, Subjects.Math);
 
-        // ---------- Запрос 1. Главная: темы по предметам ----------
-        // SQL: FROM topics LEFT JOIN topic_progress ... WHERE t.grade < s.grade GROUP BY t.subject
-        // LEFT JOIN в LINQ — это join ... into + DefaultIfEmpty(): тема остаётся, даже если результата нет.
-        var topicsWithProgress =
-            from t in db.Topics
-            where t.Grade < grade
-            join p in db.TopicProgress.Where(p => p.StudentId == studentId)
-                on t.Id equals p.TopicId into results
-            from p in results.DefaultIfEmpty()
-            select new
-            {
-                t.Subject,
-                Checked = p != null,
-                Known = p != null && p.CorrectCount * 100 >= p.TotalCount * ProgressStatus.KnownPercent,
-            };
-
-        subjects = await topicsWithProgress
-            .GroupBy(x => x.Subject)
-            .OrderBy(g => g.Key)
-            .Select(g => new SubjectRow(
-                g.Key,
-                g.Count(),                      // COUNT(t.id)
-                g.Count(x => x.Checked),        // COUNT(tp.id)
-                g.Count(x => x.Known)))         // COUNT(CASE WHEN ... THEN 1 END)
-            .ToListAsync();
-
-        // ---------- Запрос 2. Карта тем по математике со статусами ----------
-        map = await (
-            from t in db.Topics
-            where t.Subject == Subjects.Math && t.Grade < grade
-            join p in db.TopicProgress.Where(p => p.StudentId == studentId)
-                on t.Id equals p.TopicId into results
-            from p in results.DefaultIfEmpty()
-            orderby t.Grade, t.Semester, t.SortOrder
-            select new TopicRow(
-                t.Id,
-                t.Grade,
-                t.Semester,
-                t.Title,
-                t.ReadMoreUrl,
-                p == null ? ProgressStatus.NotChecked
-                    : p.CorrectCount * 100 >= p.TotalCount * ProgressStatus.KnownPercent ? ProgressStatus.Known
-                    : ProgressStatus.Repeat)
-        ).ToListAsync();
-
-        // ---------- Запрос 3. Вопросы самотеста по теме (без правильных ответов) ----------
-        var topicId = await db.Topics
-            .Where(t => t.Title == TestTopicTitle)
-            .Select(t => t.Id)
-            .FirstOrDefaultAsync();
-
-        questions = await db.Questions
-            .Where(q => q.TopicId == topicId)
-            .OrderBy(q => q.SortOrder)
-            .Select(q => new QuestionRow(q.Id, q.SortOrder, q.QuestionText))
-            .ToListAsync();
+        var testTopic = map.FirstOrDefault(t => t.Title == TestTopicTitle);
+        if (testTopic is not null)
+            test = await NewcomerService.GetTestAsync(testTopic.Id);
     }
-
-    // Строки результатов — только те поля, что нужны экрану.
-    private record SubjectRow(string Subject, int Total, int Checked, int Known);
-    private record TopicRow(int Id, short Grade, short Semester, string Title, string? ReadMoreUrl, string Status);
-    private record QuestionRow(int Id, short SortOrder, string Text);
 }
