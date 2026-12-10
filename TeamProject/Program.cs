@@ -7,33 +7,26 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ---------- 1. Сервисы (DI-контейнер) ----------
-
-// Blazor: компоненты + интерактивность через SignalR
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// База данных. Фабрика — потому что в Interactive Server нужен
-// новый короткоживущий DbContext на каждую операцию.
 var connectionString = builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "Не задана строка подключения ConnectionStrings:Default (см. appsettings.Development.json или переменные окружения).");
 
 builder.Services.AddDbContextFactory<AppDbContext>(opt => opt.UseNpgsql(connectionString));
-// Обычный (scoped) DbContext тоже нужен — его использует Identity
 builder.Services.AddScoped(sp => sp.GetRequiredService<IDbContextFactory<AppDbContext>>().CreateDbContext());
 
-// Пользователи и роли (ASP.NET Core Identity) + cookie входа
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
     {
-        o.Password.RequiredLength = 6;          // учебные настройки; в реальном проекте строже
+        o.Password.RequiredLength = 6;
         o.Password.RequireDigit = false;
         o.Password.RequireUppercase = false;
         o.Password.RequireNonAlphanumeric = false;
-        o.Password.RequireLowercase = false;    // иначе пароль русскими буквами или из цифр не примется
+        o.Password.RequireLowercase = false;
         o.User.RequireUniqueEmail = true;
-        o.Lockout.MaxFailedAccessAttempts = 5;  // блокировка после 5 неверных паролей
+        o.Lockout.MaxFailedAccessAttempts = 5;
     })
     .AddEntityFrameworkStores<AppDbContext>()
     .AddErrorDescriber<RussianIdentityErrorDescriber>()
@@ -46,15 +39,12 @@ builder.Services.ConfigureApplicationCookie(o =>
 });
 
 builder.Services.AddAuthorization();
-builder.Services.AddCascadingAuthenticationState(); // текущий пользователь доступен всем компонентам
+builder.Services.AddCascadingAuthenticationState();
 
-// Ключи шифрования cookie. В Docker храним их в томе, иначе после
-// пересоздания контейнера все пользователи «вылетят» из системы.
 var keysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(keysPath))
     builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(keysPath));
 
-// Наши сервисы (урок 5)
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddScoped<QuestionService>();
 builder.Services.AddScoped<NewcomerService>();
@@ -63,7 +53,6 @@ builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
 var app = builder.Build();
 
-// ---------- 2. Подготовка базы данных ----------
 try
 {
     await DbSeeder.SeedAsync(app.Services, app.Configuration, app.Logger);
@@ -81,22 +70,20 @@ catch (InvalidOperationException ex) when (ex.Message.Contains("pending changes"
     throw;
 }
 
-// ---------- 3. Конвейер middleware (порядок важен!) ----------
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 
-app.UseAuthentication();   // кто ты?
-app.UseAuthorization();    // что тебе можно?
-app.UseAntiforgery();      // защита форм от CSRF
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
-// Выход из системы: POST-запрос из формы в меню
 app.MapPost("/account/logout", async (SignInManager<ApplicationUser> signIn) =>
 {
     await signIn.SignOutAsync();
