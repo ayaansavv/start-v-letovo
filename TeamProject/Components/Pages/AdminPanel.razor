@@ -2,9 +2,6 @@
 @rendermode InteractiveServer
 @attribute [Authorize(Roles = DbSeeder.AdminRole)]
 
-@* Пример защищённой интерактивной страницы. Попробуйте открыть /admin без входа
-   и под обычным пользователем — что произойдёт в каждом случае? *@
-
 <PageTitle>Администрирование</PageTitle>
 
 <h1>Администрирование</h1>
@@ -13,5 +10,5 @@
 <button class="btn btn-primary" @onclick="() => clicks++">Нажато: @clicks</button>
 
 @code {
-    private int clicks; // кнопка работает — значит, интерактивность (SignalR) подключена
+    private int clicks;
 }

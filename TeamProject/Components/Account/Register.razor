@@ -1,5 +1,4 @@
 @page "/account/register"
-@* Static SSR, как и вход *@
 @inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Nav
@@ -42,7 +41,6 @@
 
     private async Task RegisterAsync()
     {
-        // 1. Учётная запись (Identity сам хеширует пароль)
         var user = new ApplicationUser { UserName = Input.Email, Email = Input.Email };
         var result = await UserManager.CreateAsync(user, Input.Password);
         if (!result.Succeeded)
@@ -51,13 +49,8 @@
             return;
         }
 
-        // 2. Роль обычного пользователя
         await UserManager.AddToRoleAsync(user, DbSeeder.UserRole);
 
-        // 3. TODO (урок 6): если в проекте есть «профиль» (ученик, читатель, игрок),
-        //    создайте его здесь и свяжите с user.Id — образец в Arena/Components/Account/Register.razor (там создаётся игрок)
-
-        // 4. Сразу входим
         await SignInManager.SignInAsync(user, isPersistent: false);
         Nav.NavigateTo("/", forceLoad: true);
     }

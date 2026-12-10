@@ -1,6 +1,4 @@
 @page "/account/login"
-@* Без @rendermode: страница работает в режиме Static SSR (обычная HTML-форма).
-   Только так сервер может выставить cookie входа в HTTP-ответе. *@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Nav
 
@@ -41,7 +39,6 @@
 
     private async Task LoginAsync()
     {
-        // lockoutOnFailure: true — после 5 неверных паролей вход блокируется на 5 минут
         var result = await SignInManager.PasswordSignInAsync(
             Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
 
@@ -56,7 +53,6 @@
             : "Неверная почта или пароль.";
     }
 
-    // Возвращаем только на свои страницы — защита от перенаправления на чужой сайт
     private string SafeReturnUrl() =>
         !string.IsNullOrEmpty(ReturnUrl) && ReturnUrl.StartsWith('/')
             && !ReturnUrl.StartsWith("//") && !ReturnUrl.StartsWith("/\\")
