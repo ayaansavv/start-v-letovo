@@ -1,5 +1,3 @@
-// Старт в Летово — схема для dbdiagram.io (вставить в левое окно редактора)
-
 Table students {
   id integer [pk, increment]
   nickname varchar(30) [not null, unique]
