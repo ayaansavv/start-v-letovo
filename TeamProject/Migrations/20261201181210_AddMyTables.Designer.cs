@@ -15,7 +15,6 @@ namespace TeamProject.Migrations
     [Migration("20261201181210_AddMyTables")]
     partial class AddMyTables
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618

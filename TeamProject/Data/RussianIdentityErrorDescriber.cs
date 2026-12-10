@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Identity;
 
 namespace TeamProject.Data;
 
-// Сообщения Identity на русском (по умолчанию они на английском)
 public class RussianIdentityErrorDescriber : IdentityErrorDescriber
 {
     public override IdentityError DuplicateUserName(string userName) =>

@@ -3,11 +3,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace TeamProject.Data;
 
-// Подготовка базы при запуске: миграции, роли, администратор, начальные данные.
 public static class DbSeeder
 {
     public const string AdminRole = "Admin";
-    public const string UserRole = "User";   // переименуйте под свой проект: Student, Reader, Player...
+    public const string UserRole = "User";
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration config, ILogger logger)
     {
@@ -15,7 +14,6 @@ public static class DbSeeder
         var sp = scope.ServiceProvider;
         var db = sp.GetRequiredService<AppDbContext>();
 
-        // 1. Применяем миграции (создаём или обновляем таблицы)
         if (!db.Database.GetMigrations().Any())
         {
             logger.LogError("В проекте нет ни одной миграции. Выполните: dotnet ef migrations add InitialCreate");
@@ -23,13 +21,11 @@ public static class DbSeeder
         }
         await db.Database.MigrateAsync();
 
-        // 2. Роли
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
         foreach (var role in new[] { AdminRole, UserRole })
             if (!await roles.RoleExistsAsync(role))
                 await roles.CreateAsync(new IdentityRole(role));
 
-        // 3. Администратор (адрес и пароль — из настроек)
         var adminEmail = config["Seed:AdminEmail"];
         var adminPassword = config["Seed:AdminPassword"];
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
@@ -51,17 +47,13 @@ public static class DbSeeder
                 await users.AddToRoleAsync(admin, AdminRole);
         }
 
-        // 4. Начальные данные проекта (если таблица пустая — добавить несколько строк)
         await SeedTopicsAsync(db, logger);
     }
 
-    // Темы, вопросы и демо-ученики — те же, что в db/seed.sql.
-    // Это ПРИМЕР для проверки, а не настоящая программа Летово:
-    // настоящий список тем нужно собрать у старшеклассников и учителей.
     private static async Task SeedTopicsAsync(AppDbContext db, ILogger logger)
     {
         if (await db.Topics.AnyAsync())
-            return;                                   // данные уже есть — ничего не делаем
+            return;
 
         const string M = Subjects.Math, G = Subjects.Geometry;
 
@@ -102,8 +94,6 @@ public static class DbSeeder
 
         Topic ByTitle(string title) => topics.First(t => t.Title == title);
 
-        // Демо-ученики и их результаты — как в db/seed.sql. Нужны, чтобы страница
-        // /queries показывала статусы «знаю», «надо повторить» и «не проверено».
         var newbie9a = new Student { Nickname = "newbie_9a", Grade = 9 };
         newbie9a.Progress.Add(new TopicProgress { Topic = ByTitle("Рациональные дроби"), CorrectCount = 2, TotalCount = 2 });
         newbie9a.Progress.Add(new TopicProgress { Topic = ByTitle("Квадратные корни"), CorrectCount = 1, TotalCount = 2 });
@@ -118,12 +108,11 @@ public static class DbSeeder
 
         db.Students.AddRange(newbie9a, newbie9b, newbie8);
 
-        await db.SaveChangesAsync();                  // одна транзакция: всё или ничего
+        await db.SaveChangesAsync();
         logger.LogInformation("Добавлены начальные данные: {Topics} тем, {Students} ученика",
             topics.Count, 3);
     }
 
-    // Помощник: тема со списком вопросов. Порядок вопросов — по порядку в списке (1, 2, ...).
     private static Topic NewTopic(string subject, short grade, short semester, short sortOrder,
         string title, string summary, string? readMoreUrl, params (string Text, string Answer)[] questions) =>
         new()

@@ -15,7 +15,6 @@ namespace TeamProject.Migrations
     [Migration("20261201180757_InitialCreate")]
     partial class InitialCreate
     {
-        /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
