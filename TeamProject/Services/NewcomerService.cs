@@ -3,31 +3,25 @@ using TeamProject.Data;
 
 namespace TeamProject.Services;
 
-// Экраны новичка: главная, карта тем и самотест.
-// Методы GetSubjectsAsync, GetMapAsync и GetTestAsync — это три запроса из db/queries.sql на LINQ.
-// Пока вход не связан с учеником (урок 6), экраны показывают демо-ученика.
 public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
 {
     public const string DemoNickname = "newbie_9a";
 
-    // Кто смотрит экраны. Сейчас демо-ученик, на уроке 6 — тот, кто вошёл.
     public async Task<Student?> GetStudentAsync()
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         return await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Nickname == DemoNickname);
     }
 
-    // Запрос 1, главная: по каждому предмету сколько тем уже прошли одноклассники,
-    // сколько из них ученик проверил самотестом и сколько знает.
     public async Task<List<SubjectSummary>> GetSubjectsAsync(Student student)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var rows =
             from t in db.Topics
-            where t.Grade < student.Grade                         // темы младших классов
+            where t.Grade < student.Grade
             join p in db.TopicProgress.Where(p => p.StudentId == student.Id)
                 on t.Id equals p.TopicId into results
-            from p in results.DefaultIfEmpty()                    // LEFT JOIN: тема остаётся и без результата
+            from p in results.DefaultIfEmpty()
             select new
             {
                 t.Subject,
@@ -42,7 +36,6 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
             .ToListAsync();
     }
 
-    // Запрос 2, карта тем: темы предмета со статусом «знаю / надо повторить / не проверено».
     public async Task<List<MapTopic>> GetMapAsync(Student student, string subject)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -61,7 +54,6 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
         ).ToListAsync();
     }
 
-    // Запрос 3, самотест: вопросы темы БЕЗ правильных ответов — в браузер они не попадают.
     public async Task<SelfTest?> GetTestAsync(int topicId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -76,7 +68,6 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
         return new SelfTest(topic.Id, topic.Title, topic.Subject, topic.Grade, questions);
     }
 
-    // Проверка самотеста на сервере: правильные ответы читаем из базы только здесь.
     public async Task<TestResult> CheckAsync(int topicId, IReadOnlyDictionary<int, string> answers)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -92,12 +83,10 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
         return new TestResult(correctIds.Count, keys.Count, StatusFor(correctIds.Count, keys.Count), correctIds);
     }
 
-    // «знаю» — от 80 % верных. Умножаем, а не делим: в целых числах 4 / 5 = 0.
     public static string StatusFor(int correct, int total) =>
         total > 0 && correct * 100 >= total * ProgressStatus.KnownPercent ? ProgressStatus.Known : ProgressStatus.Repeat;
 }
 
-// Что получают экраны новичка: только нужные им поля.
 public record SubjectSummary(string Subject, int Total, int Checked, int Known);
 
 public record MapTopic(int Id, short Grade, short Semester, string Title, string? Summary, string? ReadMoreUrl, string Status);

@@ -4,8 +4,6 @@ using TeamProject.Data;
 
 namespace TeamProject.Services;
 
-// Форма темы: только то, что куратор вводит руками, и правило для каждого поля.
-// Id и списка вопросов здесь нет, поэтому через форму их не подменить (защита от overposting).
 public class TopicForm
 {
     public static readonly string[] SubjectOptions = [Subjects.Math, Subjects.Geometry];
@@ -33,10 +31,8 @@ public class TopicForm
     public string? ReadMoreUrl { get; set; }
 }
 
-// CRUD тем — главной сущности. Страницы Topics и TopicEdit в базу не ходят, а вызывают эти методы.
 public class TopicService(IDbContextFactory<AppDbContext> dbFactory)
 {
-    // R — список тем. Include подтягивает вопросы тем же запросом, чтобы показать их число.
     public async Task<List<Topic>> GetAllAsync()
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -50,7 +46,6 @@ public class TopicService(IDbContextFactory<AppDbContext> dbFactory)
             .ToListAsync();
     }
 
-    // R — одна тема в виде формы, для страницы изменения.
     public async Task<TopicForm?> GetFormAsync(int id)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
@@ -68,8 +63,6 @@ public class TopicService(IDbContextFactory<AppDbContext> dbFactory)
         };
     }
 
-    // C и U — создать (id == null) или изменить тему.
-    // Возвращает null, если всё сохранено, или текст ошибки, который страница покажет красным.
     public async Task<string?> SaveAsync(int? id, TopicForm form)
     {
         if (!TopicForm.SubjectOptions.Contains(form.Subject))
@@ -107,7 +100,6 @@ public class TopicService(IDbContextFactory<AppDbContext> dbFactory)
         return null;
     }
 
-    // D — удалить тему. Её вопросы и результаты учеников удалит сама база (ON DELETE CASCADE).
     public async Task<string?> DeleteAsync(int id)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
