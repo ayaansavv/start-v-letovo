@@ -37,10 +37,3 @@ SELECT
 FROM questions AS q
 WHERE q.topic_id = 4
 ORDER BY q.sort_order;
-
-INSERT INTO topic_progress (student_id, topic_id, correct_count, total_count)
-VALUES (1, 4, 2, 2)
-ON CONFLICT (student_id, topic_id) DO UPDATE
-SET correct_count = EXCLUDED.correct_count,
-    total_count   = EXCLUDED.total_count,
-    checked_at    = now();
