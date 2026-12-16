@@ -3,24 +3,46 @@ using TeamProject.Data;
 
 namespace TeamProject.Services;
 
-public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
+public record SubjectSummary(string Subject, int Total, int Checked, int Known)
 {
-    public const string DemoNickname = "newbie_9a";
+    public int Repeat => Checked - Known;
+    public int NotChecked => Total - Checked;
+}
 
-    public async Task<Student?> GetStudentAsync()
+public record MapTopic(
+    int Id, string Subject, short Grade, short Semester, string Title, string? Summary,
+    string? ReadMoreUrl, int QuestionCount, string Status);
+
+public record TestQuestion(int Id, string Text);
+
+public record SelfTest(int TopicId, string Title, string Subject, short Grade, List<TestQuestion> Questions);
+
+public record TestResult(int Correct, int Total, string Status, HashSet<int> CorrectIds, bool Saved);
+
+public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory, ILogger<NewcomerService> logger)
+{
+    public async Task<Student?> GetStudentAsync(string userId)
     {
+        if (userId.Length == 0)
+            return null;
+
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Nickname == DemoNickname);
+        return await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId);
     }
 
-    public async Task<List<SubjectSummary>> GetSubjectsAsync(Student student)
+    public async Task<Student?> GetDemoStudentAsync()
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await db.Students.AsNoTracking().FirstOrDefaultAsync(s => s.Nickname == DbSeeder.DemoNickname);
+    }
+
+    public async Task<List<SubjectSummary>> GetSubjectsAsync(int grade, int? studentId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var rows =
             from t in db.Topics
-            where t.Grade < student.Grade
-            join p in db.TopicProgress.Where(p => p.StudentId == student.Id)
-                on t.Id equals p.TopicId into results
+            where t.Grade < grade
+            join p in db.TopicProgress.Where(p => p.StudentId == studentId) on t.Id equals p.TopicId into results
             from p in results.DefaultIfEmpty()
             select new
             {
@@ -36,21 +58,35 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
             .ToListAsync();
     }
 
-    public async Task<List<MapTopic>> GetMapAsync(Student student, string subject)
+    public async Task<List<MapTopic>> GetMapAsync(int grade, int? studentId, string subject)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         return await (
             from t in db.Topics
-            where t.Subject == subject && t.Grade < student.Grade
-            join p in db.TopicProgress.Where(p => p.StudentId == student.Id)
-                on t.Id equals p.TopicId into results
+            where t.Subject == subject && t.Grade < grade
+            join p in db.TopicProgress.Where(p => p.StudentId == studentId) on t.Id equals p.TopicId into results
             from p in results.DefaultIfEmpty()
             orderby t.Grade, t.Semester, t.SortOrder
             select new MapTopic(
-                t.Id, t.Grade, t.Semester, t.Title, t.Summary, t.ReadMoreUrl,
+                t.Id, t.Subject, t.Grade, t.Semester, t.Title, t.Summary, t.ReadMoreUrl, t.Questions.Count,
                 p == null ? ProgressStatus.NotChecked
                     : p.CorrectCount * 100 >= p.TotalCount * ProgressStatus.KnownPercent ? ProgressStatus.Known
                     : ProgressStatus.Repeat)
+        ).ToListAsync();
+    }
+
+    public async Task<List<MapTopic>> GetRepeatListAsync(int grade, int studentId)
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        return await (
+            from p in db.TopicProgress
+            where p.StudentId == studentId
+                  && p.Topic.Grade < grade
+                  && p.CorrectCount * 100 < p.TotalCount * ProgressStatus.KnownPercent
+            orderby p.Topic.Subject, p.Topic.Grade, p.Topic.Semester, p.Topic.SortOrder
+            select new MapTopic(
+                p.Topic.Id, p.Topic.Subject, p.Topic.Grade, p.Topic.Semester, p.Topic.Title, p.Topic.Summary,
+                p.Topic.ReadMoreUrl, p.Topic.Questions.Count, ProgressStatus.Repeat)
         ).ToListAsync();
     }
 
@@ -58,7 +94,8 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var topic = await db.Topics.AsNoTracking().FirstOrDefaultAsync(t => t.Id == topicId);
-        if (topic is null) return null;
+        if (topic is null)
+            return null;
 
         var questions = await db.Questions
             .Where(q => q.TopicId == topicId)
@@ -68,7 +105,7 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
         return new SelfTest(topic.Id, topic.Title, topic.Subject, topic.Grade, questions);
     }
 
-    public async Task<TestResult> CheckAsync(int topicId, IReadOnlyDictionary<int, string> answers)
+    public async Task<TestResult> CheckAsync(int topicId, IReadOnlyDictionary<int, string> answers, string userId)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         var keys = await db.Questions
@@ -80,19 +117,43 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory)
             .Where(k => answers.TryGetValue(k.Id, out var given) && AnswerRule.IsCorrect(given, k.CorrectAnswer))
             .Select(k => k.Id)
             .ToHashSet();
-        return new TestResult(correctIds.Count, keys.Count, StatusFor(correctIds.Count, keys.Count), correctIds);
-    }
+        var result = new TestResult(
+            correctIds.Count, keys.Count, ProgressRule.StatusFor(correctIds.Count, keys.Count), correctIds, Saved: false);
 
-    public static string StatusFor(int correct, int total) =>
-        total > 0 && correct * 100 >= total * ProgressStatus.KnownPercent ? ProgressStatus.Known : ProgressStatus.Repeat;
+        var student = userId.Length == 0 ? null : await db.Students.FirstOrDefaultAsync(s => s.UserId == userId);
+        if (student is null || keys.Count == 0)
+            return result;
+
+        var progress = await db.TopicProgress.FirstOrDefaultAsync(p => p.StudentId == student.Id && p.TopicId == topicId);
+        if (progress is null)
+        {
+            progress = new TopicProgress { StudentId = student.Id, TopicId = topicId };
+            db.TopicProgress.Add(progress);
+        }
+        progress.CorrectCount = (short)result.Correct;
+        progress.TotalCount = (short)result.Total;
+        progress.CheckedAt = DateTime.UtcNow;
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (TopicService.IsUniqueViolation(ex))
+        {
+            return result with { Saved = true };
+        }
+
+        logger.LogInformation("Ученик {StudentId} прошёл самотест по теме {TopicId}: {Correct} из {Total}",
+            student.Id, topicId, result.Correct, result.Total);
+        return result with { Saved = true };
+    }
 }
 
-public record SubjectSummary(string Subject, int Total, int Checked, int Known);
-
-public record MapTopic(int Id, short Grade, short Semester, string Title, string? Summary, string? ReadMoreUrl, string Status);
-
-public record TestQuestion(int Id, string Text);
-
-public record SelfTest(int TopicId, string Title, string Subject, short Grade, List<TestQuestion> Questions);
-
-public record TestResult(int Correct, int Total, string Status, HashSet<int> CorrectIds);
+public static class MapFilter
+{
+    public static List<MapTopic> Apply(IEnumerable<MapTopic> topics, string? query, string? status) =>
+        topics
+            .Where(t => string.IsNullOrEmpty(status) || t.Status == status)
+            .Where(t => SearchText.Matches($"{t.Title} {t.Summary}", query))
+            .ToList();
+}

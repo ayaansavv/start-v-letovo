@@ -18,51 +18,83 @@ public class QuestionForm
     public string CorrectAnswer { get; set; } = "";
 }
 
-public class QuestionService(IDbContextFactory<AppDbContext> dbFactory)
+public record QuestionRow(
+    int Id, int TopicId, string TopicTitle, string Subject, short Grade,
+    short SortOrder, string QuestionText, string CorrectAnswer, bool CanEdit);
+
+public record TopicOption(int Id, string Subject, short Grade, string Title);
+
+public class QuestionService(IDbContextFactory<AppDbContext> dbFactory, ILogger<QuestionService> logger)
 {
-    public async Task<List<Question>> GetAllAsync()
+    public const string NotAllowedMessage = "Вопросы темы может менять только её автор или администратор";
+
+    public async Task<List<QuestionRow>> GetAllAsync(string userId, bool isAdmin)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        return await db.Questions
-            .AsNoTracking()
-            .Include(q => q.Topic)
+        var rows = await db.Questions
             .OrderBy(q => q.Topic.Subject)
             .ThenBy(q => q.Topic.Grade)
             .ThenBy(q => q.Topic.Semester)
             .ThenBy(q => q.Topic.SortOrder)
             .ThenBy(q => q.SortOrder)
+            .Select(q => new
+            {
+                q.Id, q.TopicId, q.Topic.Title, q.Topic.Subject, q.Topic.Grade, q.SortOrder,
+                q.QuestionText, q.CorrectAnswer, q.Topic.OwnerUserId,
+            })
             .ToListAsync();
+
+        return rows
+            .Select(r => new QuestionRow(
+                r.Id, r.TopicId, r.Title, r.Subject, r.Grade, r.SortOrder, r.QuestionText, r.CorrectAnswer,
+                AccessRule.CanEditTopic(r.OwnerUserId, userId, isAdmin)))
+            .ToList();
     }
 
-    public async Task<List<Topic>> GetTopicsAsync()
+    public async Task<List<TopicOption>> GetEditableTopicsAsync(string userId, bool isAdmin)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
         return await db.Topics
-            .AsNoTracking()
+            .Where(t => isAdmin || t.OwnerUserId == userId)
             .OrderBy(t => t.Subject)
             .ThenBy(t => t.Grade)
             .ThenBy(t => t.Semester)
             .ThenBy(t => t.SortOrder)
+            .Select(t => new TopicOption(t.Id, t.Subject, t.Grade, t.Title))
             .ToListAsync();
     }
 
-    public async Task<QuestionForm?> GetFormAsync(int id)
+    public async Task<(QuestionForm? Form, string? Error)> GetFormAsync(int id, string userId, bool isAdmin)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        var q = await db.Questions.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
-        if (q is null) return null;
-        return new QuestionForm { TopicId = q.TopicId, QuestionText = q.QuestionText, CorrectAnswer = q.CorrectAnswer };
+        var q = await db.Questions.AsNoTracking().Include(x => x.Topic).FirstOrDefaultAsync(x => x.Id == id);
+        if (q is null)
+            return (null, "Вопрос не найден");
+        if (!AccessRule.CanEditTopic(q.Topic.OwnerUserId, userId, isAdmin))
+            return (null, NotAllowedMessage);
+
+        return (new QuestionForm { TopicId = q.TopicId, QuestionText = q.QuestionText, CorrectAnswer = q.CorrectAnswer }, null);
     }
 
-    public async Task<string?> SaveAsync(int? id, QuestionForm form)
+    public async Task<string?> SaveAsync(int? id, QuestionForm form, string userId, bool isAdmin)
     {
         var answerError = AnswerRule.Check(form.CorrectAnswer);
-        if (answerError is not null) return answerError;
+        if (answerError is not null)
+            return answerError;
+
+        var text = form.QuestionText.Trim();
+        if (text.Length == 0)
+            return "Напишите текст вопроса";
+        if (form.TopicId is null)
+            return "Выберите тему";
 
         await using var db = await dbFactory.CreateDbContextAsync();
-        var topicId = form.TopicId!.Value;
-        if (!await db.Topics.AnyAsync(t => t.Id == topicId))
+        var topicId = form.TopicId.Value;
+        var topic = await db.Topics.FindAsync(topicId);
+        if (topic is null)
             return "Тема не найдена";
+        if (!AccessRule.CanEditTopic(topic.OwnerUserId, userId, isAdmin))
+            return NotAllowedMessage;
 
         Question? question;
         if (id is null)
@@ -72,8 +104,11 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory)
         }
         else
         {
-            question = await db.Questions.FindAsync(id.Value);
-            if (question is null) return "Вопрос не найден";
+            question = await db.Questions.Include(x => x.Topic).FirstOrDefaultAsync(x => x.Id == id.Value);
+            if (question is null)
+                return "Вопрос не найден";
+            if (!AccessRule.CanEditTopic(question.Topic.OwnerUserId, userId, isAdmin))
+                return NotAllowedMessage;
         }
 
         if (id is null || question.TopicId != topicId)
@@ -83,16 +118,32 @@ public class QuestionService(IDbContextFactory<AppDbContext> dbFactory)
         }
 
         question.TopicId = topicId;
-        question.QuestionText = form.QuestionText.Trim();
+        question.QuestionText = text;
         question.CorrectAnswer = AnswerRule.Normalize(form.CorrectAnswer);
-        await db.SaveChangesAsync();
+
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateException ex) when (TopicService.IsUniqueViolation(ex))
+        {
+            return "Вопрос с таким номером только что добавил кто-то другой. Нажмите «Сохранить» ещё раз.";
+        }
+
+        logger.LogInformation("Сохранён вопрос {QuestionId} в теме {TopicId}", question.Id, topicId);
         return null;
     }
 
-    public async Task<string?> DeleteAsync(int id)
+    public async Task<string?> DeleteAsync(int id, string userId, bool isAdmin)
     {
         await using var db = await dbFactory.CreateDbContextAsync();
-        await db.Questions.Where(q => q.Id == id).ExecuteDeleteAsync();
+        var deleted = await db.Questions
+            .Where(q => q.Id == id && (isAdmin || q.Topic.OwnerUserId == userId))
+            .ExecuteDeleteAsync();
+        if (deleted == 0)
+            return "Вопрос не найден или чужой";
+
+        logger.LogInformation("Удалён вопрос {QuestionId}", id);
         return null;
     }
 }
