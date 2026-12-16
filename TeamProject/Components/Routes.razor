@@ -2,7 +2,21 @@
     <Found Context="routeData">
         <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)">
             <NotAuthorized>
-                <p class="alert alert-warning">Недостаточно прав для этой страницы.</p>
+                <div class="empty-state">
+                    <i class="bi bi-shield-lock"></i>
+                    @if (context.User.Identity?.IsAuthenticated == true)
+                    {
+                        <h1 class="h4">Нет доступа</h1>
+                        <p>У вашей роли нет прав на эту страницу.</p>
+                        <a class="btn btn-primary" href="">На главную</a>
+                    }
+                    else
+                    {
+                        <h1 class="h4">Нужно войти</h1>
+                        <p>Эта страница открывается только после входа.</p>
+                        <a class="btn btn-primary" href="account/login">Войти</a>
+                    }
+                </div>
             </NotAuthorized>
         </AuthorizeRouteView>
         <FocusOnNavigate RouteData="routeData" Selector="h1" />

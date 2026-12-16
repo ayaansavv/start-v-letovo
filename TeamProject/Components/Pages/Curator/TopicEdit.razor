@@ -1,89 +1,122 @@
 @page "/topics/new"
 @page "/topics/{Id:int}/edit"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = DbSeeder.CatalogRoles)]
 @inject TopicService TopicService
 @inject NavigationManager Nav
 
 <PageTitle>@(Id is null ? "Новая тема" : "Изменить тему")</PageTitle>
-<h1>@(Id is null ? "Новая тема" : "Изменить тему")</h1>
 
-@if (notFound)
+<a class="back-link" href="topics"><i class="bi bi-arrow-left" aria-hidden="true"></i> Все темы</a>
+
+@if (loadError is not null)
 {
-    <p>Тема не найдена. <a href="topics">К списку</a></p>
+    <div class="empty-state">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+        <h1 class="h4">@loadError</h1>
+        <p>Права проверяет сервер: даже по прямой ссылке чужую тему открыть для изменения нельзя.</p>
+        <a class="btn btn-primary" href="topics">К списку тем</a>
+    </div>
 }
 else if (form is not null)
 {
-    <EditForm Model="form" OnValidSubmit="SaveAsync" style="max-width: 600px">
-        <DataAnnotationsValidator />
-        @if (error is not null)
-        {
-            <div class="alert alert-danger">@error</div>
-        }
-        <div class="mb-3">
-            <label class="form-label">Предмет</label>
-            <InputSelect class="form-select" @bind-Value="form.Subject">
-                @foreach (var s in TopicForm.SubjectOptions)
-                {
-                    <option value="@s">@s</option>
-                }
-            </InputSelect>
-            <ValidationMessage For="() => form.Subject" class="text-danger" />
+    <div class="form-card">
+        <div class="form-card-head">
+            <h1>@(Id is null ? "Новая тема" : "Изменить тему")</h1>
+            @if (Id is null)
+            {
+                <p class="text-muted mb-0">Вы станете автором темы: менять её сможете вы и администратор.</p>
+            }
         </div>
-        <div class="row">
-            <div class="col mb-3">
-                <label class="form-label">Класс</label>
-                <InputSelect class="form-select" @bind-Value="form.Grade">
-                    @for (var g = 7; g <= 11; g++)
+
+        <EditForm Model="form" OnValidSubmit="SaveAsync">
+            <DataAnnotationsValidator />
+            @if (error is not null)
+            {
+                <div class="alert alert-danger">@error</div>
+            }
+            <div class="mb-3">
+                <label class="form-label" for="subject">Предмет</label>
+                <InputSelect id="subject" class="form-select" @bind-Value="form.Subject">
+                    @foreach (var s in TopicForm.SubjectOptions)
                     {
-                        <option value="@g">@g</option>
+                        <option value="@s">@s</option>
                     }
                 </InputSelect>
-                <ValidationMessage For="() => form.Grade" class="text-danger" />
+                <ValidationMessage For="() => form.Subject" class="text-danger" />
             </div>
-            <div class="col mb-3">
-                <label class="form-label">Полугодие</label>
-                <InputSelect class="form-select" @bind-Value="form.Semester">
-                    <option value="1">1</option>
-                    <option value="2">2</option>
-                </InputSelect>
-                <ValidationMessage For="() => form.Semester" class="text-danger" />
+            <div class="row">
+                <div class="col-sm-4 mb-3">
+                    <label class="form-label" for="grade">Класс</label>
+                    <InputSelect id="grade" class="form-select" @bind-Value="form.Grade">
+                        @for (var g = 7; g <= 11; g++)
+                        {
+                            <option value="@g">@g</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => form.Grade" class="text-danger" />
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label class="form-label" for="semester">Полугодие</label>
+                    <InputSelect id="semester" class="form-select" @bind-Value="form.Semester">
+                        <option value="1">1</option>
+                        <option value="2">2</option>
+                    </InputSelect>
+                    <ValidationMessage For="() => form.Semester" class="text-danger" />
+                </div>
+                <div class="col-sm-4 mb-3">
+                    <label class="form-label" for="order">Порядок в полугодии</label>
+                    <InputNumber id="order" class="form-control" @bind-Value="form.SortOrder" ParsingErrorMessage="Порядок — целое число" />
+                    <ValidationMessage For="() => form.SortOrder" class="text-danger" />
+                </div>
             </div>
-            <div class="col mb-3">
-                <label class="form-label">Порядок в полугодии</label>
-                <InputNumber class="form-control" @bind-Value="form.SortOrder" ParsingErrorMessage="Порядок — целое число" />
-                <ValidationMessage For="() => form.SortOrder" class="text-danger" />
+            <div class="mb-3">
+                <label class="form-label" for="title">Название</label>
+                <InputText id="title" class="form-control" @bind-Value="form.Title" />
+                <ValidationMessage For="() => form.Title" class="text-danger" />
             </div>
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Название</label>
-            <InputText class="form-control" @bind-Value="form.Title" />
-            <ValidationMessage For="() => form.Title" class="text-danger" />
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Коротко: что нужно знать</label>
-            <InputTextArea class="form-control" rows="3" @bind-Value="form.Summary" />
-            <ValidationMessage For="() => form.Summary" class="text-danger" />
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Ссылка «Что почитать?»</label>
-            <InputText class="form-control" placeholder="https://..." @bind-Value="form.ReadMoreUrl" />
-            <ValidationMessage For="() => form.ReadMoreUrl" class="text-danger" />
-        </div>
-        <button type="submit" class="btn btn-success">Сохранить</button>
-        <a class="btn btn-link" href="topics">Отмена</a>
-    </EditForm>
+            <div class="mb-3">
+                <label class="form-label" for="summary">Коротко: что нужно знать</label>
+                <InputTextArea id="summary" class="form-control" rows="3" @bind-Value="form.Summary" />
+                <ValidationMessage For="() => form.Summary" class="text-danger" />
+            </div>
+            <div class="mb-4">
+                <label class="form-label" for="url">Ссылка «Что почитать?»</label>
+                <InputText id="url" class="form-control" placeholder="https://..." @bind-Value="form.ReadMoreUrl" />
+                <ValidationMessage For="() => form.ReadMoreUrl" class="text-danger" />
+            </div>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary" disabled="@saving">
+                    @if (saving)
+                    {
+                        <span class="spinner-border spinner-border-sm"></span>
+                    }
+                    Сохранить
+                </button>
+                <a class="btn btn-soft" href="topics">Отмена</a>
+            </div>
+        </EditForm>
+    </div>
 }
 
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string userId = "";
+    private bool isAdmin;
     private TopicForm? form;
-    private bool notFound;
+    private string? loadError;
     private string? error;
+    private bool saving;
 
     protected override async Task OnParametersSetAsync()
     {
-        notFound = false;
+        var user = (await AuthState!).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        isAdmin = user.IsInRole(DbSeeder.AdminRole);
+        loadError = null;
         error = null;
         if (Id is null)
         {
@@ -91,14 +124,16 @@ else if (form is not null)
         }
         else
         {
-            form = await TopicService.GetFormAsync(Id.Value);
-            notFound = form is null;
+            (form, loadError) = await TopicService.GetFormAsync(Id.Value, userId, isAdmin);
         }
     }
 
     private async Task SaveAsync()
     {
-        error = await TopicService.SaveAsync(Id, form!);
-        if (error is null) Nav.NavigateTo("topics");
+        saving = true;
+        error = await TopicService.SaveAsync(Id, form!, userId, isAdmin);
+        saving = false;
+        if (error is null)
+            Nav.NavigateTo("topics");
     }
 }

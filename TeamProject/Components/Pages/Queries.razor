@@ -1,9 +1,16 @@
 @page "/queries"
-@inject NewcomerService NewcomerService
+@attribute [Authorize(Roles = DbSeeder.CatalogRoles)]
+@inject NewcomerService Newcomers
 
 <PageTitle>Запросы на LINQ</PageTitle>
 
-<h1>Запросы из db/queries.sql на LINQ</h1>
+<div class="page-head">
+    <div>
+        <span class="eyebrow-dark"><i class="bi bi-database" aria-hidden="true"></i> Урок 4</span>
+        <h1>Запросы из db/queries.sql на LINQ</h1>
+        <p class="text-muted mb-0">SQL каждого запроса виден в консоли, где запущен сайт.</p>
+    </div>
+</div>
 
 @if (student is null)
 {
@@ -13,57 +20,54 @@
 }
 else
 {
-    <p class="text-muted">
-        Ученик: <b>@student.Nickname</b>, поступил в @student.Grade класс.
-        SQL каждого запроса смотрите в консоли, где запущен сайт.
-    </p>
+    <p class="text-muted">Ученик: <b>@student.Nickname</b>, поступил в @student.Grade класс.</p>
 
-    <h2 class="h4 mt-4">1. Главная: темы по предметам</h2>
-    <p>Темы младших классов — то, что одноклассники уже прошли. Метод <code>NewcomerService.GetSubjectsAsync</code>.</p>
-    <table class="table table-sm w-auto">
-        <thead><tr><th>Предмет</th><th>Всего тем</th><th>Проверено</th><th>Знает</th></tr></thead>
-        <tbody>
-            @foreach (var row in subjects)
-            {
-                <tr><td>@row.Subject</td><td>@row.Total</td><td>@row.Checked</td><td>@row.Known</td></tr>
-            }
-        </tbody>
-    </table>
+    <div class="form-card mb-4">
+        <h2 class="h5">1. Главная: темы по предметам</h2>
+        <p>Темы младших классов — то, что одноклассники уже прошли. Метод <code>NewcomerService.GetSubjectsAsync</code>.</p>
+        <table class="table table-sm w-auto mb-0">
+            <thead><tr><th>Предмет</th><th>Всего тем</th><th>Проверено</th><th>Знает</th></tr></thead>
+            <tbody>
+                @foreach (var row in subjects)
+                {
+                    <tr><td>@row.Subject</td><td>@row.Total</td><td>@row.Checked</td><td>@row.Known</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
-    <h2 class="h4 mt-4">2. Карта тем по математике</h2>
-    <p>Метод <code>NewcomerService.GetMapAsync</code>: LEFT JOIN оставляет темы без результата, у них статус «не проверено».</p>
-    <table class="table table-sm w-auto">
-        <thead><tr><th>Класс</th><th>Полугодие</th><th>Тема</th><th>Статус</th><th>Что почитать</th></tr></thead>
-        <tbody>
-            @foreach (var row in map)
-            {
-                <tr>
-                    <td>@row.Grade</td>
-                    <td>@row.Semester</td>
-                    <td>@row.Title</td>
-                    <td>@row.Status</td>
-                    <td>@if (row.ReadMoreUrl is not null) { <a href="@row.ReadMoreUrl" target="_blank" rel="noopener noreferrer">ссылка</a> }</td>
-                </tr>
-            }
-        </tbody>
-    </table>
+    <div class="form-card mb-4">
+        <h2 class="h5">2. Карта тем по математике</h2>
+        <p>Метод <code>NewcomerService.GetMapAsync</code>: LEFT JOIN оставляет темы без результата, у них статус «не проверено».</p>
+        <table class="table table-sm w-auto mb-0">
+            <thead><tr><th>Класс</th><th>Полугодие</th><th>Тема</th><th>Статус</th></tr></thead>
+            <tbody>
+                @foreach (var row in map)
+                {
+                    <tr><td>@row.Grade</td><td>@row.Semester</td><td>@row.Title</td><td><StatusBadge Status="@row.Status" /></td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
 
-    <h2 class="h4 mt-4">3. Самотест: вопросы темы «@TestTopicTitle»</h2>
-    <p>Метод <code>NewcomerService.GetTestAsync</code>.</p>
-    @if (test is null || test.Questions.Count == 0)
-    {
-        <p>Вопросов нет.</p>
-    }
-    else
-    {
-        <ol>
-            @foreach (var q in test.Questions)
-            {
-                <li>@q.Text</li>
-            }
-        </ol>
-        <p class="text-muted">Правильные ответы запрос не выбирает: их проверяет сервер, в браузер они не попадают.</p>
-    }
+    <div class="form-card">
+        <h2 class="h5">3. Самотест: вопросы темы «@TestTopicTitle»</h2>
+        <p>Метод <code>NewcomerService.GetTestAsync</code>.</p>
+        @if (test is null || test.Questions.Count == 0)
+        {
+            <p class="mb-0">Вопросов нет.</p>
+        }
+        else
+        {
+            <ol>
+                @foreach (var q in test.Questions)
+                {
+                    <li>@q.Text</li>
+                }
+            </ol>
+            <p class="text-muted mb-0">Правильные ответы запрос не выбирает: их проверяет сервер, в браузер они не попадают.</p>
+        }
+    </div>
 }
 
 @code {
@@ -76,15 +80,15 @@ else
 
     protected override async Task OnInitializedAsync()
     {
-        student = await NewcomerService.GetStudentAsync();
+        student = await Newcomers.GetDemoStudentAsync();
         if (student is null)
             return;
 
-        subjects = await NewcomerService.GetSubjectsAsync(student);
-        map = await NewcomerService.GetMapAsync(student, Subjects.Math);
+        subjects = await Newcomers.GetSubjectsAsync(student.Grade, student.Id);
+        map = await Newcomers.GetMapAsync(student.Grade, student.Id, Subjects.Math);
 
         var testTopic = map.FirstOrDefault(t => t.Title == TestTopicTitle);
         if (testTopic is not null)
-            test = await NewcomerService.GetTestAsync(testTopic.Id);
+            test = await Newcomers.GetTestAsync(testTopic.Id);
     }
 }

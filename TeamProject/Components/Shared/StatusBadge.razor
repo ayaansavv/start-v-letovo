@@ -1,0 +1,19 @@
+<span class="status @CssClass"><i class="bi @Icon" aria-hidden="true"></i> @Status</span>
+
+@code {
+    [Parameter, EditorRequired] public string Status { get; set; } = "";
+
+    private string CssClass => Status switch
+    {
+        ProgressStatus.Known => "status-known",
+        ProgressStatus.Repeat => "status-repeat",
+        _ => "status-unchecked",
+    };
+
+    private string Icon => Status switch
+    {
+        ProgressStatus.Known => "bi-check-circle-fill",
+        ProgressStatus.Repeat => "bi-arrow-repeat",
+        _ => "bi-circle",
+    };
+}

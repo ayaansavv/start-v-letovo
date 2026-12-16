@@ -1,37 +1,70 @@
 @inherits LayoutComponentBase
 
-<nav class="navbar navbar-expand bg-dark navbar-dark mb-4">
-    <div class="container">
-        <a class="navbar-brand" href="">Старт в Летово</a>
-        <ul class="navbar-nav me-auto">
-            <li class="nav-item"><NavLink class="nav-link" href="topics">Темы</NavLink></li>
-            <li class="nav-item"><NavLink class="nav-link" href="questions">Вопросы</NavLink></li>
-            <li class="nav-item"><NavLink class="nav-link" href="queries">Запросы (LINQ)</NavLink></li>
-            <AuthorizeView Roles="Admin">
-                <li class="nav-item"><NavLink class="nav-link" href="admin">Администрирование</NavLink></li>
-            </AuthorizeView>
-        </ul>
-        <AuthorizeView>
-            <Authorized>
-                <span class="navbar-text me-3">@context.User.Identity?.Name</span>
-                <form action="account/logout" method="post" class="d-inline">
-                    <AntiforgeryToken />
-                    <button type="submit" class="btn btn-outline-light btn-sm">Выйти</button>
-                </form>
-            </Authorized>
-            <NotAuthorized>
-                <a class="btn btn-outline-light btn-sm me-2" href="account/login">Войти</a>
-                <a class="btn btn-light btn-sm" href="account/register">Регистрация</a>
-            </NotAuthorized>
-        </AuthorizeView>
-    </div>
-</nav>
+<header class="site-header">
+    <div class="container header-row">
+        <a class="brand" href="">
+            <span class="brand-mark"><i class="bi bi-rocket-takeoff-fill" aria-hidden="true"></i></span>
+            <span class="brand-text">Старт в&nbsp;Летово</span>
+        </a>
 
-<main class="container">
+        <nav class="main-nav" aria-label="Основное меню">
+            <NavLink class="nav-pill" href="" Match="NavLinkMatch.All"><i class="bi bi-map" aria-hidden="true"></i> Карта тем</NavLink>
+            <NavLink class="nav-pill" href="memo"><i class="bi bi-journal-text" aria-hidden="true"></i> Памятка</NavLink>
+            <AuthorizeView Roles="@DbSeeder.CatalogRoles">
+                <NavLink class="nav-pill" href="topics"><i class="bi bi-collection" aria-hidden="true"></i> Темы</NavLink>
+                <NavLink class="nav-pill" href="questions"><i class="bi bi-patch-question" aria-hidden="true"></i> Вопросы</NavLink>
+            </AuthorizeView>
+        </nav>
+
+        <div class="header-user">
+            <AuthorizeView>
+                <Authorized>
+                    <span class="user-chip" title="@context.User.Identity?.Name">
+                        <span class="avatar">@Initial(context.User)</span>
+                        <span class="user-meta">
+                            <span class="user-name">@context.User.Identity?.Name</span>
+                            <span class="user-role">@RoleTitle(context.User)</span>
+                        </span>
+                    </span>
+                    <form action="account/logout" method="post">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-soft btn-sm">Выйти</button>
+                    </form>
+                </Authorized>
+                <NotAuthorized>
+                    <a class="btn btn-soft btn-sm" href="account/login">Войти</a>
+                    <a class="btn btn-primary btn-sm" href="account/register">Регистрация</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
     @Body
 </main>
+
+<footer class="site-footer">
+    <div class="container footer-row">
+        <span><i class="bi bi-rocket-takeoff" aria-hidden="true"></i> Старт в Летово — учебный проект о том, как быстрее освоиться новичкам.</span>
+        <span class="text-muted">Цифры на сайте — из опроса 25 учеников Летово, ноябрь 2026.</span>
+    </div>
+</footer>
 
 <div id="blazor-error-ui" data-nosnippet>
     Произошла ошибка. <a href="" class="reload">Обновить страницу</a>
     <span class="dismiss">✕</span>
 </div>
+
+@code {
+    private static string Initial(ClaimsPrincipal user)
+    {
+        var name = user.Identity?.Name;
+        return string.IsNullOrEmpty(name) ? "?" : char.ToUpperInvariant(name[0]).ToString();
+    }
+
+    private static string RoleTitle(ClaimsPrincipal user) =>
+        user.IsInRole(DbSeeder.AdminRole) ? "администратор"
+        : user.IsInRole(DbSeeder.CuratorRole) ? "куратор"
+        : "новичок";
+}

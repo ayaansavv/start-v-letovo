@@ -1,10 +1,18 @@
 @page "/topics"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = DbSeeder.CatalogRoles)]
 @inject TopicService TopicService
 
 <PageTitle>Темы</PageTitle>
-<h1>Темы программы</h1>
-<a class="btn btn-primary mb-3" href="topics/new">Добавить тему</a>
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow-dark"><i class="bi bi-collection" aria-hidden="true"></i> Кабинет куратора</span>
+        <h1>Темы программы</h1>
+        <p class="text-muted mb-0">Куратор меняет свои темы, администратор — любые. Видно, сколько новичков проверили тему и сколько её знают.</p>
+    </div>
+    <a class="btn btn-primary" href="topics/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить тему</a>
+</div>
 
 @if (error is not null)
 {
@@ -13,61 +21,139 @@
 
 @if (topics is null)
 {
-    <p>Загрузка...</p>
-}
-else if (topics.Count == 0)
-{
-    <p>Пока ничего нет.</p>
+    <div class="loading"><span class="spinner-border spinner-border-sm"></span> Загружаю темы…</div>
 }
 else
 {
+    <div class="toolbar">
+        <label class="search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Найти тему" aria-label="Поиск по темам" @bind="query" @bind:event="oninput" />
+        </label>
+        <div class="filter-pills" role="group" aria-label="Предмет">
+            <button type="button" class="pill @(subject is null ? "active" : "")" @onclick="() => subject = null">Все <span>@topics.Count</span></button>
+            @foreach (var s in TopicForm.SubjectOptions)
+            {
+                <button type="button" class="pill @(subject == s ? "active" : "")" @onclick="() => subject = s">@s <span>@topics.Count(t => t.Subject == s)</span></button>
+            }
+        </div>
+        <label class="form-check form-switch toolbar-switch">
+            <input class="form-check-input" type="checkbox" @bind="onlyMine" />
+            <span class="form-check-label">Только те, что я могу менять</span>
+        </label>
+    </div>
+
     @if (deleteCandidate is not null)
     {
         <div class="alert alert-warning">
-            Тема удалится вместе со своими вопросами и результатами учеников. Чтобы подтвердить, нажмите «Точно удалить?» ещё раз.
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            Тема удалится вместе со своими вопросами и результатами учеников. Нажмите «Точно удалить?» ещё раз, чтобы подтвердить.
         </div>
     }
-    <table class="table">
-        <thead><tr><th>Предмет</th><th>Класс</th><th>Полугодие</th><th>№</th><th>Тема</th><th>Вопросов</th><th></th></tr></thead>
-        <tbody>
-            @foreach (var t in topics)
-            {
-                <tr>
-                    <td>@t.Subject</td>
-                    <td>@t.Grade</td>
-                    <td>@t.Semester</td>
-                    <td>@t.SortOrder</td>
-                    <td>@t.Title</td>
-                    <td>@t.Questions.Count</td>
-                    <td class="text-nowrap">
-                        <a class="btn btn-sm btn-outline-secondary" href="topics/@t.Id/edit">Изменить</a>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(t.Id)">
-                            @(deleteCandidate == t.Id ? "Точно удалить?" : "Удалить")
-                        </button>
-                    </td>
-                </tr>
-            }
-        </tbody>
-    </table>
+
+    @if (Visible.Count == 0)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-inbox" aria-hidden="true"></i>
+            <h2 class="h5">Тем не нашлось</h2>
+            <p>Измените фильтр или добавьте новую тему.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-card">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Тема</th><th>Класс</th><th class="text-center">Вопросы</th><th>Новички</th><th>Автор</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var t in Visible)
+                    {
+                        <tr>
+                            <td>
+                                <div class="row-title">@t.Title</div>
+                                <div class="row-sub">@t.Subject · порядок @t.SortOrder</div>
+                            </td>
+                            <td class="text-nowrap">@t.Grade кл., @t.Semester пол.</td>
+                            <td class="text-center">
+                                <a class="count-link" href="questions?topic=@t.Id" title="Вопросы темы">@t.QuestionCount</a>
+                            </td>
+                            <td>
+                                @if (t.CheckedCount == 0)
+                                {
+                                    <span class="text-muted small">ещё не проверяли</span>
+                                }
+                                else
+                                {
+                                    <div class="mini-bar"><span style="width: @ProgressRule.Percent(t.KnownCount, t.CheckedCount)%"></span></div>
+                                    <span class="small">знают @t.KnownCount из @t.CheckedCount</span>
+                                }
+                            </td>
+                            <td class="small owner-cell" title="@t.OwnerEmail">@OwnerLabel(t)</td>
+                            <td class="text-end text-nowrap">
+                                @if (t.CanEdit)
+                                {
+                                    <a class="btn btn-sm btn-soft" href="topics/@t.Id/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Изменить</a>
+                                    @if (deleteCandidate == t.Id)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteAsync(t.Id)">Точно удалить?</button>
+                                        <button type="button" class="btn btn-sm btn-link" @onclick="() => deleteCandidate = null">Отмена</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-soft-danger" title="Удалить" aria-label="Удалить тему" @onclick="() => deleteCandidate = t.Id"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="lock" title="Менять тему может только её автор или администратор"><i class="bi bi-lock" aria-hidden="true"></i> только просмотр</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 }
 
 @code {
-    private List<Topic>? topics;
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string userId = "";
+    private string userName = "";
+    private bool isAdmin;
+    private List<TopicRow>? topics;
     private int? deleteCandidate;
     private string? error;
+    private string? query;
+    private string? subject;
+    private bool onlyMine;
+
+    private List<TopicRow> Visible => (topics ?? new List<TopicRow>())
+        .Where(t => subject is null || t.Subject == subject)
+        .Where(t => !onlyMine || t.CanEdit)
+        .Where(t => SearchText.Matches(t.Title, query))
+        .ToList();
 
     protected override async Task OnInitializedAsync()
-        => topics = await TopicService.GetAllAsync();
+    {
+        var user = (await AuthState!).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        userName = user.Identity?.Name ?? "";
+        isAdmin = user.IsInRole(DbSeeder.AdminRole);
+        topics = await TopicService.GetAllAsync(userId, isAdmin);
+    }
+
+    private string OwnerLabel(TopicRow t) =>
+        t.OwnerEmail is null ? "общая тема"
+        : t.OwnerEmail == userName ? "вы"
+        : t.OwnerEmail;
 
     private async Task DeleteAsync(int id)
     {
-        if (deleteCandidate != id)
-        {
-            deleteCandidate = id;
-            return;
-        }
-        error = await TopicService.DeleteAsync(id);
+        error = await TopicService.DeleteAsync(id, userId, isAdmin);
         deleteCandidate = null;
-        topics = await TopicService.GetAllAsync();
+        topics = await TopicService.GetAllAsync(userId, isAdmin);
     }
 }

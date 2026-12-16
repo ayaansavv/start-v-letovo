@@ -1,0 +1,29 @@
+@using System.Globalization
+
+<div class="ring" style="width: @(Size)px; height: @(Size)px">
+    <svg viewBox="0 0 120 120" width="@Size" height="@Size" aria-hidden="true">
+        <circle class="ring-track" cx="60" cy="60" r="52" />
+        <circle class="ring-value" cx="60" cy="60" r="52"
+                stroke-dasharray="@Format(Circumference)" stroke-dashoffset="@Format(Offset)" />
+    </svg>
+    <div class="ring-label">
+        <strong>@Value%</strong>
+        @if (!string.IsNullOrEmpty(Caption))
+        {
+            <span>@Caption</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public int Percent { get; set; }
+    [Parameter] public int Size { get; set; } = 120;
+    [Parameter] public string? Caption { get; set; }
+
+    private const double Circumference = 2 * Math.PI * 52;
+
+    private int Value => Math.Clamp(Percent, 0, 100);
+    private double Offset => Circumference * (1 - Value / 100.0);
+
+    private static string Format(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

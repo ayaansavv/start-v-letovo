@@ -1,78 +1,125 @@
 @page "/questions/new"
 @page "/questions/{Id:int}/edit"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = DbSeeder.CatalogRoles)]
 @inject QuestionService QuestionService
 @inject NavigationManager Nav
 
 <PageTitle>@(Id is null ? "Новый вопрос" : "Изменить вопрос")</PageTitle>
-<h1>@(Id is null ? "Новый вопрос" : "Изменить вопрос")</h1>
 
-@if (notFound)
+<a class="back-link" href="questions"><i class="bi bi-arrow-left" aria-hidden="true"></i> Все вопросы</a>
+
+@if (loadError is not null)
 {
-    <p>Вопрос не найден. <a href="questions">К списку</a></p>
+    <div class="empty-state">
+        <i class="bi bi-shield-lock" aria-hidden="true"></i>
+        <h1 class="h4">@loadError</h1>
+        <p>Права проверяет сервер: вопросы чужой темы нельзя менять даже по прямой ссылке.</p>
+        <a class="btn btn-primary" href="questions">К списку вопросов</a>
+    </div>
 }
 else if (form is not null)
 {
-    <EditForm Model="form" OnValidSubmit="SaveAsync" style="max-width: 600px">
-        <DataAnnotationsValidator />
-        @if (error is not null)
+    <div class="form-card">
+        <div class="form-card-head">
+            <h1>@(Id is null ? "Новый вопрос" : "Изменить вопрос")</h1>
+            <p class="text-muted mb-0">В списке тем — только те, которые вы можете менять.</p>
+        </div>
+
+        @if (topics.Count == 0)
         {
-            <div class="alert alert-danger">@error</div>
+            <div class="notice notice-warn">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <div>У вас пока нет своих тем. Сначала <a href="topics/new">добавьте тему</a>, потом вопросы к ней.</div>
+            </div>
         }
-        <div class="mb-3">
-            <label class="form-label">Тема</label>
-            <InputSelect class="form-select" @bind-Value="form.TopicId">
-                <option value="">— выберите —</option>
-                @foreach (var t in topics)
+        else
+        {
+            <EditForm Model="form" OnValidSubmit="SaveAsync">
+                <DataAnnotationsValidator />
+                @if (error is not null)
                 {
-                    <option value="@t.Id">@t.Title (@t.Subject, @t.Grade класс)</option>
+                    <div class="alert alert-danger">@error</div>
                 }
-            </InputSelect>
-            <ValidationMessage For="() => form.TopicId" class="text-danger" />
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Вопрос</label>
-            <InputTextArea class="form-control" rows="3" @bind-Value="form.QuestionText" />
-            <ValidationMessage For="() => form.QuestionText" class="text-danger" />
-        </div>
-        <div class="mb-3">
-            <label class="form-label">Правильный ответ</label>
-            <InputText class="form-control" @bind-Value="form.CorrectAnswer" />
-            <div class="form-text">Одно число или одно слово: так самотест проверит ответ автоматически.</div>
-            <ValidationMessage For="() => form.CorrectAnswer" class="text-danger" />
-        </div>
-        <button type="submit" class="btn btn-success">Сохранить</button>
-        <a class="btn btn-link" href="questions">Отмена</a>
-    </EditForm>
+                <div class="mb-3">
+                    <label class="form-label" for="topic">Тема</label>
+                    <InputSelect id="topic" class="form-select" @bind-Value="form.TopicId">
+                        <option value="">— выберите —</option>
+                        @foreach (var t in topics)
+                        {
+                            <option value="@t.Id">@t.Title (@t.Subject, @t.Grade класс)</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => form.TopicId" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="text">Вопрос</label>
+                    <InputTextArea id="text" class="form-control" rows="3" @bind-Value="form.QuestionText" />
+                    <ValidationMessage For="() => form.QuestionText" class="text-danger" />
+                </div>
+                <div class="mb-4">
+                    <label class="form-label" for="answer">Правильный ответ</label>
+                    <InputText id="answer" class="form-control" @bind-Value="form.CorrectAnswer" />
+                    <div class="form-text">Одно число или одно слово: так самотест проверит ответ автоматически.</div>
+                    <ValidationMessage For="() => form.CorrectAnswer" class="text-danger" />
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" disabled="@saving">
+                        @if (saving)
+                        {
+                            <span class="spinner-border spinner-border-sm"></span>
+                        }
+                        Сохранить
+                    </button>
+                    <a class="btn btn-soft" href="questions">Отмена</a>
+                </div>
+            </EditForm>
+        }
+    </div>
 }
 
 @code {
     [Parameter] public int? Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "topic")] private int? TopicQuery { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string userId = "";
+    private bool isAdmin;
     private QuestionForm? form;
-    private List<Topic> topics = [];
-    private bool notFound;
+    private List<TopicOption> topics = [];
+    private string? loadError;
     private string? error;
+    private bool saving;
 
     protected override async Task OnParametersSetAsync()
     {
-        topics = await QuestionService.GetTopicsAsync();
-        notFound = false;
+        var user = (await AuthState!).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        isAdmin = user.IsInRole(DbSeeder.AdminRole);
+        topics = await QuestionService.GetEditableTopicsAsync(userId, isAdmin);
+        loadError = null;
         error = null;
         if (Id is null)
         {
-            form = new QuestionForm();
+            form = new QuestionForm
+            {
+                TopicId = topics.Any(t => t.Id == TopicQuery) ? TopicQuery : null,
+            };
         }
         else
         {
-            form = await QuestionService.GetFormAsync(Id.Value);
-            notFound = form is null;
+            (form, loadError) = await QuestionService.GetFormAsync(Id.Value, userId, isAdmin);
         }
     }
 
     private async Task SaveAsync()
     {
-        error = await QuestionService.SaveAsync(Id, form!);
-        if (error is null) Nav.NavigateTo("questions");
+        saving = true;
+        error = await QuestionService.SaveAsync(Id, form!, userId, isAdmin);
+        saving = false;
+        if (error is null)
+            Nav.NavigateTo(form!.TopicId is null ? "questions" : $"questions?topic={form.TopicId}");
     }
 }

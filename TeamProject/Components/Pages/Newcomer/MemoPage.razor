@@ -1,0 +1,74 @@
+@page "/memo"
+@rendermode InteractiveServer
+
+<PageTitle>Памятка новичка</PageTitle>
+
+<section class="page-hero">
+    <div>
+        <span class="eyebrow-dark"><i class="bi bi-journal-text" aria-hidden="true"></i> Памятка новичка</span>
+        <h1>Как всё устроено: оценки, работы, быт</h1>
+        <p class="lead mb-0">Первая версия собрана по ответам 25 учеников Летово из нашего опроса. Старшие ученики-кураторы её дополняют.</p>
+    </div>
+    <label class="search-box search-lg">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Например: сроки, оценка, пансион" aria-label="Поиск по памятке"
+               @bind="query" @bind:event="oninput" />
+    </label>
+</section>
+
+<nav class="toc" aria-label="Разделы памятки">
+    @foreach (var s in Memo.Sections)
+    {
+        <a class="chip" href="memo#@s.Id"><i class="bi @s.Icon" aria-hidden="true"></i> @s.Title</a>
+    }
+</nav>
+
+@if (Found.Count == 0)
+{
+    <div class="empty-state small-state">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <h2 class="h5">В памятке нет «@query»</h2>
+        <p>Попробуй другое слово. Если вопроса нет в памятке, спроси старших — и предложи добавить ответ.</p>
+        <button type="button" class="btn btn-soft" @onclick="() => query = null">Показать всю памятку</button>
+    </div>
+}
+else
+{
+    @if (!string.IsNullOrWhiteSpace(query))
+    {
+        <p class="text-muted">Нашлось советов: @Memo.TipCount(Found)</p>
+    }
+    <div class="memo-grid">
+        @foreach (var s in Found)
+        {
+            <section class="memo-section" id="@s.Id">
+                <div class="memo-head">
+                    <span class="memo-icon"><i class="bi @s.Icon" aria-hidden="true"></i></span>
+                    <div>
+                        <h2>@s.Title</h2>
+                        <p class="text-muted mb-0">@s.Lead</p>
+                    </div>
+                </div>
+                <div class="memo-tips">
+                    @foreach (var tip in s.Tips)
+                    {
+                        <div class="memo-tip">
+                            <h3>@tip.Title</h3>
+                            <p>@tip.Text</p>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")] private string? Q { get; set; }
+
+    private string? query;
+
+    private List<MemoSection> Found => Memo.Search(query);
+
+    protected override void OnInitialized() => query = Q;
+}

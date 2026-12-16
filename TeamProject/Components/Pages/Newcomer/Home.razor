@@ -1,62 +1,261 @@
 @page "/"
-@inject NewcomerService NewcomerService
+@inject NewcomerService Newcomers
+@inject AccountService Accounts
 
 <PageTitle>Старт в Летово</PageTitle>
 
-<h1>Старт в Летово</h1>
-<p class="lead">
-    Новички Летово приходят 1 сентября и не знают, какие темы одноклассники уже прошли.
-    Здесь можно узнать это заранее, проверить себя самотестом и прочитать памятку от старших учеников.
-</p>
-<p>Для кого: школьники, поступившие в Летово в 7–9 класс, — летом, до начала учёбы.</p>
-
-<h2 class="h4 mt-4">Выбери предмет</h2>
-@if (student is null)
-{
-    <p class="text-muted">Демо-ученика нет в базе. Перезапустите приложение: DbSeeder добавит начальные данные.</p>
-}
-else
-{
-    <p class="text-muted small">Пока вход не связан с учеником, показан демо-ученик @student.Nickname, @student.Grade класс.</p>
-    <div class="row g-3 mb-4">
-        @foreach (var s in subjects)
+<section class="hero">
+    <div class="hero-text">
+        @if (student is not null)
         {
-            <div class="col-md-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h5 card-title">@s.Subject</h3>
-                        <p class="mb-1">Одноклассники уже прошли тем: <b>@s.Total</b></p>
-                        <p class="mb-2">Проверено самотестом: <b>@s.Checked</b> · Знаю: <b>@s.Known</b></p>
-                        <div class="progress mb-3" style="height: 8px">
-                            <div class="progress-bar bg-success" style="width: @Percent(s)%"></div>
-                        </div>
-                        <a class="btn btn-primary" href="map/@Uri.EscapeDataString(s.Subject)">Открыть карту тем</a>
-                    </div>
-                </div>
+            <span class="eyebrow"><i class="bi bi-person-check" aria-hidden="true"></i> Новичок · поступаю в @student.Grade класс</span>
+            <h1>Привет, @student.Nickname!</h1>
+            <p class="lead">Здесь всё, что одноклассники прошли до @student.Grade класса. Проверь себя самотестом и повтори то, что отмечено «надо повторить».</p>
+        }
+        else
+        {
+            <span class="eyebrow"><i class="bi bi-stars" aria-hidden="true"></i> Для поступивших в Летово</span>
+            <h1>Приходи 1&nbsp;сентября <span class="hl">готовым</span></h1>
+            <p class="lead">Карта тем, которые одноклассники уже прошли, самотест по каждой теме и памятка о том, как всё устроено.</p>
+        }
+        <div class="hero-cta">
+            <a class="btn btn-light btn-lg" href="#subjects"><i class="bi bi-map" aria-hidden="true"></i> Карта тем</a>
+            <a class="btn btn-outline-light btn-lg" href="memo"><i class="bi bi-journal-text" aria-hidden="true"></i> Памятка новичка</a>
+        </div>
+    </div>
+    <div class="hero-side">
+        @if (student is not null)
+        {
+            <div class="hero-card">
+                <ProgressRing Percent="@OverallPercent" Caption="знаю" Size="128" />
+                <div class="hero-card-text"><strong>@Known из @Total</strong> @Russian.Plural(Total, "темы", "тем", "тем") уже «знаю»</div>
             </div>
         }
+        <div class="hero-card countdown">
+            <div class="countdown-num">@days</div>
+            <div class="countdown-label">@Russian.Plural(days, "день", "дня", "дней") до 1&nbsp;сентября</div>
+        </div>
     </div>
+</section>
+
+@if (student is null)
+{
+    <section class="facts">
+        <div class="fact"><span class="fact-num">24<small>/25</small></span><span>новичков не знали точно, какие темы будут в первом полугодии</span></div>
+        <div class="fact"><span class="fact-num">19<small>/25</small></span><span>привыкали к учёбе дольше месяца</span></div>
+        <div class="fact"><span class="fact-num">17<small>/25</small></span><span>готовы пользоваться сайтом с материалами</span></div>
+    </section>
 }
 
-<AuthorizeView>
-    <Authorized>
-        <p>Вы вошли как <b>@context.User.Identity?.Name</b>.</p>
-    </Authorized>
-    <NotAuthorized>
-        <p><a href="account/register">Зарегистрируйтесь</a> или <a href="account/login">войдите</a>.</p>
-    </NotAuthorized>
+<AuthorizeView Roles="@DbSeeder.CatalogRoles">
+    <div class="notice notice-info">
+        <i class="bi bi-person-gear" aria-hidden="true"></i>
+        <div>Вы вошли как @(context.User.IsInRole(DbSeeder.AdminRole) ? "администратор" : "куратор"). Темы и вопросы самотеста ведутся в разделах <a href="topics">«Темы»</a> и <a href="questions">«Вопросы»</a>.</div>
+    </div>
 </AuthorizeView>
 
+<section id="subjects" class="section">
+    <div class="section-head">
+        <div>
+            <h2>Карта тем</h2>
+            <p class="text-muted mb-0">Что одноклассники прошли до @grade класса</p>
+        </div>
+        @if (student is null)
+        {
+            <div class="grade-picker" role="group" aria-label="Класс, в который поступаешь">
+                <span>Я поступаю в</span>
+                @for (var g = 7; g <= 11; g++)
+                {
+                    <a class="chip @(g == grade ? "active" : "")" href="?grade=@g#subjects">@g</a>
+                }
+            </div>
+        }
+        else
+        {
+            <EditForm FormName="grade" Model="GradeInput" method="post" OnValidSubmit="SaveGradeAsync" class="grade-form">
+                <label for="grade-select">Поступаю в</label>
+                <InputSelect id="grade-select" class="form-select form-select-sm" @bind-Value="GradeInput.Grade">
+                    @for (var g = 7; g <= 11; g++)
+                    {
+                        <option value="@g">@g класс</option>
+                    }
+                </InputSelect>
+                <button type="submit" class="btn btn-soft btn-sm">Сохранить</button>
+            </EditForm>
+        }
+    </div>
+
+    @if (gradeError is not null)
+    {
+        <div class="alert alert-danger">@gradeError</div>
+    }
+
+    @if (grade == 7)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-flag" aria-hidden="true"></i>
+            <h3 class="h5">В 7 классе все начинают вместе</h3>
+            <p>Одноклассники ещё ничего не прошли без тебя. Загляни в <a href="memo">памятку</a>: там про оценивание, оформление работ и быт.</p>
+        </div>
+    }
+    else if (subjects.Count == 0)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <h3 class="h5">Темы для @grade класса ещё собираются</h3>
+            <p>Кураторы добавят их к лету. А пока прочитай <a href="memo">памятку новичка</a>.</p>
+        </div>
+    }
+    else
+    {
+        <div class="subject-grid">
+            @foreach (var s in subjects)
+            {
+                <a class="subject-card" href="@MapLink(s.Subject)">
+                    <div class="subject-top">
+                        <span class="subject-icon @SubjectCss(s.Subject)"><i class="bi @SubjectIcon(s.Subject)" aria-hidden="true"></i></span>
+                        <span class="subject-count">@s.Total @Russian.Plural(s.Total, "тема", "темы", "тем")</span>
+                    </div>
+                    <h3>@s.Subject</h3>
+                    @if (student is not null)
+                    {
+                        <div class="stack-bar" aria-hidden="true">
+                            <span class="seg-known" style="width: @ProgressRule.Percent(s.Known, s.Total)%"></span>
+                            <span class="seg-repeat" style="width: @ProgressRule.Percent(s.Repeat, s.Total)%"></span>
+                        </div>
+                        <div class="legend">
+                            <span><i class="dot dot-known"></i>знаю @s.Known</span>
+                            <span><i class="dot dot-repeat"></i>повторить @s.Repeat</span>
+                            <span><i class="dot dot-unchecked"></i>не проверено @s.NotChecked</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-0">Пройди самотесты, чтобы увидеть, что уже знаешь.</p>
+                    }
+                    <span class="subject-link">Открыть карту <i class="bi bi-arrow-right" aria-hidden="true"></i></span>
+                </a>
+            }
+        </div>
+    }
+</section>
+
+@if (student is not null && repeat.Count > 0)
+{
+    <section class="section">
+        <div class="section-head">
+            <div>
+                <h2>Что повторить</h2>
+                <p class="text-muted mb-0">Темы, где в самотесте меньше @ProgressStatus.KnownPercent% верных ответов</p>
+            </div>
+        </div>
+        <div class="row-list">
+            @foreach (var t in repeat)
+            {
+                <div class="row-item">
+                    <div>
+                        <div class="row-title">@t.Title</div>
+                        <div class="row-sub">@t.Subject · @t.Grade класс, @t.Semester полугодие</div>
+                    </div>
+                    <div class="row-actions">
+                        @if (t.ReadMoreUrl is not null)
+                        {
+                            <a class="btn btn-soft btn-sm" href="@t.ReadMoreUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-book" aria-hidden="true"></i> Что почитать?</a>
+                        }
+                        <a class="btn btn-primary btn-sm" href="test/@t.Id"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Пройти ещё раз</a>
+                    </div>
+                </div>
+            }
+        </div>
+    </section>
+}
+
+@if (student is null)
+{
+    <section class="section">
+        <div class="section-head"><h2>Как это работает</h2></div>
+        <div class="steps">
+            <div class="step">
+                <span class="step-num">1</span>
+                <h3>Выбери класс</h3>
+                <p>Увидишь темы по математике и геометрии, которые одноклассники прошли до тебя.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">2</span>
+                <h3>Пройди самотест</h3>
+                <p>Короткие вопросы по теме: ответ — одно число или слово, проверка сразу.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">3</span>
+                <h3>Повтори нужное</h3>
+                <p>Отметки «знаю» и «надо повторить» покажут, что подтянуть до 1 сентября.</p>
+            </div>
+        </div>
+        <AuthorizeView>
+            <NotAuthorized>
+                <div class="cta-card">
+                    <div>
+                        <h3>Сохраняй свои отметки</h3>
+                        <p class="mb-0">Зарегистрируйся как новичок: результаты самотестов останутся на твоей карте.</p>
+                    </div>
+                    <div class="cta-actions">
+                        <a class="btn btn-primary" href="account/register">Зарегистрироваться</a>
+                        <a class="btn btn-soft" href="account/login">Войти</a>
+                    </div>
+                </div>
+            </NotAuthorized>
+        </AuthorizeView>
+    </section>
+}
+
 @code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    [SupplyParameterFromQuery(Name = "grade")] private int? GradeQuery { get; set; }
+
+    [SupplyParameterFromForm(FormName = "grade")] private GradeModel GradeInput { get; set; } = default!;
+
+    private string userId = "";
     private Student? student;
+    private int grade = 9;
+    private int days;
+    private string? gradeError;
     private List<SubjectSummary> subjects = [];
+    private List<MapTopic> repeat = [];
+
+    private int Total => subjects.Sum(s => s.Total);
+    private int Known => subjects.Sum(s => s.Known);
+    private int OverallPercent => ProgressRule.Percent(Known, Total);
 
     protected override async Task OnInitializedAsync()
     {
-        student = await NewcomerService.GetStudentAsync();
-        if (student is not null)
-            subjects = await NewcomerService.GetSubjectsAsync(student);
+        days = SchoolCalendar.DaysUntilSchool(SchoolCalendar.TodayInMoscow(DateTime.UtcNow));
+        await LoadAsync();
+        GradeInput ??= new GradeModel { Grade = grade };
     }
 
-    private static int Percent(SubjectSummary s) => s.Total == 0 ? 0 : s.Known * 100 / s.Total;
+    private async Task LoadAsync()
+    {
+        var user = (await AuthState!).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        student = await Newcomers.GetStudentAsync(userId);
+        grade = student?.Grade ?? Math.Clamp(GradeQuery ?? 9, 7, 11);
+        subjects = await Newcomers.GetSubjectsAsync(grade, student?.Id);
+        repeat = student is null ? [] : await Newcomers.GetRepeatListAsync(grade, student.Id);
+    }
+
+    private async Task SaveGradeAsync()
+    {
+        gradeError = await Accounts.ChangeGradeAsync(userId, GradeInput.Grade);
+        await LoadAsync();
+    }
+
+    private string MapLink(string subject) =>
+        $"map/{Uri.EscapeDataString(subject)}" + (student is null ? $"?grade={grade}" : "");
+
+    private static string SubjectIcon(string subject) =>
+        subject == Subjects.Geometry ? "bi-triangle" : "bi-calculator";
+
+    private static string SubjectCss(string subject) =>
+        subject == Subjects.Geometry ? "subject-geometry" : "subject-math";
 }

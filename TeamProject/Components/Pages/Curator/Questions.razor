@@ -1,10 +1,18 @@
 @page "/questions"
 @rendermode InteractiveServer
+@attribute [Authorize(Roles = DbSeeder.CatalogRoles)]
 @inject QuestionService QuestionService
 
 <PageTitle>Вопросы самотеста</PageTitle>
-<h1>Вопросы самотеста</h1>
-<a class="btn btn-primary mb-3" href="questions/new">Добавить вопрос</a>
+
+<div class="page-head">
+    <div>
+        <span class="eyebrow-dark"><i class="bi bi-patch-question" aria-hidden="true"></i> Кабинет куратора</span>
+        <h1>Вопросы самотеста</h1>
+        <p class="text-muted mb-0">Ответ — одно число или одно слово: так самотест проверяет его сам. Правильные ответы видят только кураторы.</p>
+    </div>
+    <a class="btn btn-primary" href="@NewLink"><i class="bi bi-plus-lg" aria-hidden="true"></i> Добавить вопрос</a>
+</div>
 
 @if (error is not null)
 {
@@ -13,56 +21,122 @@
 
 @if (questions is null)
 {
-    <p>Загрузка...</p>
-}
-else if (questions.Count == 0)
-{
-    <p>Пока ничего нет.</p>
+    <div class="loading"><span class="spinner-border spinner-border-sm"></span> Загружаю вопросы…</div>
 }
 else
 {
-    <table class="table">
-        <thead><tr><th>Тема</th><th>№</th><th>Вопрос</th><th>Правильный ответ</th><th></th></tr></thead>
-        <tbody>
-            @foreach (var q in questions)
+    <div class="toolbar">
+        <label class="search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Найти вопрос или тему" aria-label="Поиск по вопросам" @bind="query" @bind:event="oninput" />
+        </label>
+        <select class="form-select toolbar-select" aria-label="Тема" @bind="topicFilter">
+            <option value="0">Все темы</option>
+            @foreach (var t in TopicChoices)
             {
-                <tr>
-                    <td>
-                        @q.Topic.Title
-                        <div class="small text-muted">@q.Topic.Subject, @q.Topic.Grade класс</div>
-                    </td>
-                    <td>@q.SortOrder</td>
-                    <td>@q.QuestionText</td>
-                    <td>@q.CorrectAnswer</td>
-                    <td class="text-nowrap">
-                        <a class="btn btn-sm btn-outline-secondary" href="questions/@q.Id/edit">Изменить</a>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(q.Id)">
-                            @(deleteCandidate == q.Id ? "Точно удалить?" : "Удалить")
-                        </button>
-                    </td>
-                </tr>
+                <option value="@t.Id">@t.Title (@t.Grade кл.)</option>
             }
-        </tbody>
-    </table>
+        </select>
+    </div>
+
+    @if (deleteCandidate is not null)
+    {
+        <div class="alert alert-warning">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            Вопрос удалится из самотеста. Нажмите «Точно удалить?» ещё раз, чтобы подтвердить.
+        </div>
+    }
+
+    @if (Visible.Count == 0)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-inbox" aria-hidden="true"></i>
+            <h2 class="h5">Вопросов не нашлось</h2>
+            <p>Измените фильтр или добавьте вопрос.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-card">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr><th>Тема</th><th>№</th><th>Вопрос</th><th>Ответ</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var q in Visible)
+                    {
+                        <tr>
+                            <td>
+                                <div class="row-title">@q.TopicTitle</div>
+                                <div class="row-sub">@q.Subject, @q.Grade класс</div>
+                            </td>
+                            <td>@q.SortOrder</td>
+                            <td class="question-cell">@q.QuestionText</td>
+                            <td><code class="answer-code">@q.CorrectAnswer</code></td>
+                            <td class="text-end text-nowrap">
+                                @if (q.CanEdit)
+                                {
+                                    <a class="btn btn-sm btn-soft" href="questions/@q.Id/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Изменить</a>
+                                    @if (deleteCandidate == q.Id)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-danger" @onclick="() => DeleteAsync(q.Id)">Точно удалить?</button>
+                                        <button type="button" class="btn btn-sm btn-link" @onclick="() => deleteCandidate = null">Отмена</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-soft-danger" title="Удалить" aria-label="Удалить вопрос" @onclick="() => deleteCandidate = q.Id"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="lock" title="Менять вопросы может автор темы или администратор"><i class="bi bi-lock" aria-hidden="true"></i> только просмотр</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 }
 
 @code {
-    private List<Question>? questions;
+    [SupplyParameterFromQuery(Name = "topic")] private int? TopicQuery { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private string userId = "";
+    private bool isAdmin;
+    private List<QuestionRow>? questions;
     private int? deleteCandidate;
     private string? error;
+    private string? query;
+    private int topicFilter;
+
+    private IEnumerable<(int Id, string Title, short Grade)> TopicChoices => (questions ?? new List<QuestionRow>())
+        .Select(q => (q.TopicId, q.TopicTitle, q.Grade))
+        .Distinct();
+
+    private List<QuestionRow> Visible => (questions ?? new List<QuestionRow>())
+        .Where(q => topicFilter == 0 || q.TopicId == topicFilter)
+        .Where(q => SearchText.Matches($"{q.TopicTitle} {q.QuestionText}", query))
+        .ToList();
+
+    private string NewLink => topicFilter == 0 ? "questions/new" : $"questions/new?topic={topicFilter}";
 
     protected override async Task OnInitializedAsync()
-        => questions = await QuestionService.GetAllAsync();
+    {
+        var user = (await AuthState!).User;
+        userId = user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        isAdmin = user.IsInRole(DbSeeder.AdminRole);
+        topicFilter = TopicQuery ?? 0;
+        questions = await QuestionService.GetAllAsync(userId, isAdmin);
+    }
 
     private async Task DeleteAsync(int id)
     {
-        if (deleteCandidate != id)
-        {
-            deleteCandidate = id;
-            return;
-        }
-        error = await QuestionService.DeleteAsync(id);
+        error = await QuestionService.DeleteAsync(id, userId, isAdmin);
         deleteCandidate = null;
-        questions = await QuestionService.GetAllAsync();
+        questions = await QuestionService.GetAllAsync(userId, isAdmin);
     }
 }

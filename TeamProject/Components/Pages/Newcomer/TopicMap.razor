@@ -1,68 +1,168 @@
 @page "/map/{Subject}"
-@inject NewcomerService NewcomerService
+@rendermode InteractiveServer
+@inject NewcomerService Newcomers
 
 <PageTitle>Карта тем: @Subject</PageTitle>
 
-<p><a href="">← Все предметы</a></p>
-<h1>Карта тем: @Subject</h1>
+<a class="back-link" href="@HomeLink"><i class="bi bi-arrow-left" aria-hidden="true"></i> Все предметы</a>
 
-@if (student is null)
+@if (!Subjects.All.Contains(Subject))
 {
-    <p class="text-muted">Демо-ученика нет в базе. Перезапустите приложение: DbSeeder добавит начальные данные.</p>
+    <div class="empty-state">
+        <i class="bi bi-compass" aria-hidden="true"></i>
+        <h1 class="h4">Такого предмета на карте нет</h1>
+        <p>Сейчас на карте математика и геометрия.</p>
+        <a class="btn btn-primary" href="">На главную</a>
+    </div>
 }
-else if (topics.Count == 0)
+else if (loading)
 {
-    <p>По этому предмету тем пока нет.</p>
+    <div class="loading"><span class="spinner-border spinner-border-sm"></span> Загружаю карту…</div>
 }
 else
 {
-    <p class="text-muted">Темы, которые одноклассники прошли до @student.Grade класса. Отметка ставится по результату самотеста.</p>
-    @foreach (var group in topics.GroupBy(t => (t.Grade, t.Semester)))
+    <div class="page-head">
+        <div>
+            <span class="eyebrow-dark"><i class="bi bi-map" aria-hidden="true"></i> Карта тем · до @grade класса</span>
+            <h1>@Subject</h1>
+            <p class="text-muted mb-0">Темы, которые одноклассники прошли до @grade класса. Отметка ставится по последнему самотесту.</p>
+        </div>
+        @if (student is not null && topics.Count > 0)
+        {
+            <ProgressRing Percent="@ProgressRule.Percent(Count(ProgressStatus.Known), topics.Count)" Size="96" Caption="знаю" />
+        }
+    </div>
+
+    @if (student is null)
     {
-        <h2 class="h5 mt-4">@group.Key.Grade класс · @group.Key.Semester полугодие</h2>
-        <div class="list-group">
-            @foreach (var t in group)
-            {
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between align-items-start gap-3">
-                        <div>
-                            <div class="fw-semibold">@t.Title</div>
+        <div class="notice notice-warn">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <div>Ты смотришь как гость. <a href="account/register">Зарегистрируйся</a> или <a href="account/login">войди</a>, чтобы видеть свои отметки и сохранять результаты самотестов.</div>
+        </div>
+    }
+
+    <div class="toolbar">
+        <label class="search-box">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Найти тему, например «корни»" aria-label="Поиск по темам"
+                   @bind="query" @bind:event="oninput" />
+        </label>
+        @if (student is not null)
+        {
+            <div class="filter-pills" role="group" aria-label="Фильтр по отметке">
+                <button type="button" class="pill @(status is null ? "active" : "")" @onclick="() => status = null">Все <span>@topics.Count</span></button>
+                @foreach (var s in Statuses)
+                {
+                    <button type="button" class="pill @(status == s ? "active" : "")" @onclick="() => status = s">@s <span>@Count(s)</span></button>
+                }
+            </div>
+        }
+    </div>
+
+    @if (topics.Count == 0)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+            <h2 class="h5">Тем пока нет</h2>
+            <p>По этому предмету для @grade класса кураторы ещё не добавили темы.</p>
+        </div>
+    }
+    else if (Visible.Count == 0)
+    {
+        <div class="empty-state small-state">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <h2 class="h5">Ничего не нашлось</h2>
+            <p>Попробуй другое слово или сбрось фильтр.</p>
+            <button type="button" class="btn btn-soft" @onclick="Reset">Показать все темы</button>
+        </div>
+    }
+    else
+    {
+        @foreach (var group in Visible.GroupBy(t => (t.Grade, t.Semester)))
+        {
+            <div class="timeline-group">
+                <div class="timeline-label">
+                    <span class="timeline-dot"></span>
+                    <strong>@group.Key.Grade класс</strong>
+                    <span class="text-muted">@group.Key.Semester полугодие</span>
+                </div>
+                <div class="topic-grid">
+                    @foreach (var t in group)
+                    {
+                        <article class="topic-card">
+                            <div class="topic-card-head">
+                                <h3>@t.Title</h3>
+                                @if (student is not null)
+                                {
+                                    <StatusBadge Status="@t.Status" />
+                                }
+                            </div>
                             @if (t.Summary is not null)
                             {
-                                <div class="small text-muted">@t.Summary</div>
+                                <p>@t.Summary</p>
                             }
-                        </div>
-                        <span class="badge @BadgeClass(t.Status)">@t.Status</span>
-                    </div>
-                    <div class="mt-2">
-                        <a class="btn btn-sm btn-primary" href="test/@t.Id">Пройти самотест</a>
-                        @if (t.ReadMoreUrl is not null)
-                        {
-                            <a class="btn btn-sm btn-outline-secondary" href="@t.ReadMoreUrl" target="_blank" rel="noopener noreferrer">Что почитать?</a>
-                        }
-                    </div>
+                            <div class="topic-card-foot">
+                                <span class="meta"><i class="bi bi-patch-question" aria-hidden="true"></i> @t.QuestionCount @Russian.Plural(t.QuestionCount, "вопрос", "вопроса", "вопросов")</span>
+                                <div class="row-actions">
+                                    @if (t.ReadMoreUrl is not null)
+                                    {
+                                        <a class="btn btn-soft btn-sm" href="@t.ReadMoreUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-book" aria-hidden="true"></i> Что почитать?</a>
+                                    }
+                                    @if (t.QuestionCount > 0)
+                                    {
+                                        <a class="btn btn-primary btn-sm" href="@TestLink(t.Id)">
+                                            @(t.Status == ProgressStatus.NotChecked ? "Пройти самотест" : "Пройти ещё раз")
+                                        </a>
+                                    }
+                                </div>
+                            </div>
+                        </article>
+                    }
                 </div>
-            }
-        </div>
+            </div>
+        }
     }
 }
 
 @code {
     [Parameter] public string Subject { get; set; } = "";
 
+    [SupplyParameterFromQuery(Name = "grade")] private int? GradeQuery { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private static readonly string[] Statuses = [ProgressStatus.NotChecked, ProgressStatus.Repeat, ProgressStatus.Known];
+
     private Student? student;
+    private int grade = 9;
+    private bool loading = true;
+    private string? query;
+    private string? status;
     private List<MapTopic> topics = [];
+
+    private List<MapTopic> Visible => MapFilter.Apply(topics, query, status);
+
+    private string HomeLink => student is null ? $"?grade={grade}#subjects" : "#subjects";
 
     protected override async Task OnParametersSetAsync()
     {
-        student = await NewcomerService.GetStudentAsync();
-        topics = student is null ? [] : await NewcomerService.GetMapAsync(student, Subject);
+        loading = true;
+        var user = (await AuthState!).User;
+        student = await Newcomers.GetStudentAsync(user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
+        grade = student?.Grade ?? Math.Clamp(GradeQuery ?? 9, 7, 11);
+        topics = Subjects.All.Contains(Subject)
+            ? await Newcomers.GetMapAsync(grade, student?.Id, Subject)
+            : [];
+        loading = false;
     }
 
-    private static string BadgeClass(string status) => status switch
+    private int Count(string s) => topics.Count(t => t.Status == s);
+
+    private string TestLink(int topicId) => student is null ? $"test/{topicId}?grade={grade}" : $"test/{topicId}";
+
+    private void Reset()
     {
-        ProgressStatus.Known => "text-bg-success",
-        ProgressStatus.Repeat => "text-bg-warning",
-        _ => "text-bg-secondary",
-    };
+        query = null;
+        status = null;
+    }
 }
