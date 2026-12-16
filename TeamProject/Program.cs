@@ -48,6 +48,7 @@ if (!string.IsNullOrWhiteSpace(keysPath))
 builder.Services.AddScoped<TopicService>();
 builder.Services.AddScoped<QuestionService>();
 builder.Services.AddScoped<NewcomerService>();
+builder.Services.AddScoped<AccountService>();
 
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 
@@ -89,6 +90,9 @@ app.MapPost("/account/logout", async (SignInManager<ApplicationUser> signIn) =>
     await signIn.SignOutAsync();
     return Results.LocalRedirect("/");
 });
+
+app.MapGet("/api/map/{subject}", async (string subject, int? grade, NewcomerService newcomers) =>
+    await newcomers.GetMapAsync(Math.Clamp(grade ?? 9, 7, 11), null, subject));
 
 app.MapHealthChecks("/health");
 

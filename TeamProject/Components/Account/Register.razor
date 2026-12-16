@@ -1,55 +1,82 @@
 @page "/account/register"
-@inject UserManager<ApplicationUser> UserManager
+@inject AccountService Accounts
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Nav
 
 <PageTitle>Регистрация</PageTitle>
 
-<h1>Регистрация</h1>
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="brand-mark big"><i class="bi bi-rocket-takeoff-fill" aria-hidden="true"></i></span>
+        <h1>Регистрация новичка</h1>
+        <p class="text-muted">Твоя карта тем будет собрана под класс, в который ты поступил, а результаты самотестов сохранятся.</p>
 
-@if (errors.Count > 0)
-{
-    <div class="alert alert-danger">
-        @foreach (var e in errors) { <div>@e</div> }
-    </div>
-}
+        @if (errors.Count > 0)
+        {
+            <div class="alert alert-danger">
+                @foreach (var e in errors)
+                {
+                    <div>@e</div>
+                }
+            </div>
+        }
 
-<EditForm Model="Input" method="post" OnValidSubmit="RegisterAsync" FormName="register" style="max-width: 400px">
-    <DataAnnotationsValidator />
-    <div class="mb-3">
-        <label class="form-label">Почта</label>
-        <InputText class="form-control" @bind-Value="Input.Email" autocomplete="username" />
-        <ValidationMessage For="() => Input.Email" class="text-danger" />
+        <EditForm Model="Input" method="post" OnValidSubmit="RegisterAsync" FormName="register">
+            <DataAnnotationsValidator />
+            <div class="row">
+                <div class="col-7 mb-3">
+                    <label class="form-label" for="nickname">Ник</label>
+                    <InputText id="nickname" class="form-control" @bind-Value="Input.Nickname" autocomplete="nickname" />
+                    <ValidationMessage For="() => Input.Nickname" class="text-danger" />
+                </div>
+                <div class="col-5 mb-3">
+                    <label class="form-label" for="grade">Поступаю в</label>
+                    <InputSelect id="grade" class="form-select" @bind-Value="Input.Grade">
+                        @for (var g = 7; g <= 11; g++)
+                        {
+                            <option value="@g">@g класс</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => Input.Grade" class="text-danger" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="email">Почта</label>
+                <InputText id="email" class="form-control" @bind-Value="Input.Email" autocomplete="username" />
+                <ValidationMessage For="() => Input.Email" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Пароль</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="Input.Password" autocomplete="new-password" />
+                <ValidationMessage For="() => Input.Password" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="confirm">Пароль ещё раз</label>
+                <InputText id="confirm" type="password" class="form-control" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
+                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Зарегистрироваться</button>
+        </EditForm>
+
+        <p class="auth-switch">Уже есть аккаунт? <a href="account/login">Войти</a></p>
     </div>
-    <div class="mb-3">
-        <label class="form-label">Пароль</label>
-        <InputText type="password" class="form-control" @bind-Value="Input.Password" autocomplete="new-password" />
-        <ValidationMessage For="() => Input.Password" class="text-danger" />
-    </div>
-    <div class="mb-3">
-        <label class="form-label">Пароль ещё раз</label>
-        <InputText type="password" class="form-control" @bind-Value="Input.ConfirmPassword" autocomplete="new-password" />
-        <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
-    </div>
-    <button type="submit" class="btn btn-primary">Зарегистрироваться</button>
-</EditForm>
+</div>
 
 @code {
-    [SupplyParameterFromForm] private RegisterModel Input { get; set; } = new();
+    [SupplyParameterFromForm] private RegisterModel Input { get; set; } = default!;
 
     private List<string> errors = [];
 
+    protected override void OnInitialized() => Input ??= new();
+
     private async Task RegisterAsync()
     {
-        var user = new ApplicationUser { UserName = Input.Email, Email = Input.Email };
-        var result = await UserManager.CreateAsync(user, Input.Password);
-        if (!result.Succeeded)
+        var (user, problems) = await Accounts.RegisterAsync(Input);
+        if (user is null)
         {
-            errors = result.Errors.Select(e => e.Description).ToList();
+            errors = problems;
             return;
         }
-
-        await UserManager.AddToRoleAsync(user, DbSeeder.UserRole);
 
         await SignInManager.SignInAsync(user, isPersistent: false);
         Nav.NavigateTo("/", forceLoad: true);

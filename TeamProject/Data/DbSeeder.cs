@@ -6,7 +6,15 @@ namespace TeamProject.Data;
 public static class DbSeeder
 {
     public const string AdminRole = "Admin";
-    public const string UserRole = "User";
+    public const string CuratorRole = "Curator";
+    public const string NewcomerRole = "Newcomer";
+    public const string CatalogRoles = CuratorRole + "," + AdminRole;
+
+    public const string DemoCuratorEmail = "curator@school.local";
+    public const string DemoNewcomerEmail = "newbie@school.local";
+    public const string DemoNickname = "newbie_9a";
+
+    private const string OldUserRole = "User";
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration config, ILogger logger)
     {
@@ -22,32 +30,88 @@ public static class DbSeeder
         await db.Database.MigrateAsync();
 
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
-        foreach (var role in new[] { AdminRole, UserRole })
+        var users = sp.GetRequiredService<UserManager<ApplicationUser>>();
+
+        foreach (var role in new[] { AdminRole, CuratorRole, NewcomerRole })
             if (!await roles.RoleExistsAsync(role))
                 await roles.CreateAsync(new IdentityRole(role));
+
+        await MoveOldUsersToNewcomersAsync(roles, users, logger);
 
         var adminEmail = config["Seed:AdminEmail"];
         var adminPassword = config["Seed:AdminPassword"];
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
-        {
-            var users = sp.GetRequiredService<UserManager<ApplicationUser>>();
-            var admin = await users.FindByEmailAsync(adminEmail);
-            if (admin is null)
-            {
-                admin = new ApplicationUser { UserName = adminEmail, Email = adminEmail, EmailConfirmed = true };
-                var result = await users.CreateAsync(admin, adminPassword);
-                if (!result.Succeeded)
-                {
-                    logger.LogError("Не удалось создать администратора: {Errors}",
-                        string.Join("; ", result.Errors.Select(e => e.Description)));
-                    return;
-                }
-            }
-            if (!await users.IsInRoleAsync(admin, AdminRole))
-                await users.AddToRoleAsync(admin, AdminRole);
-        }
+            await EnsureUserAsync(users, adminEmail, adminPassword, AdminRole, logger);
 
         await SeedTopicsAsync(db, logger);
+
+        var demoPassword = config["Seed:DemoPassword"];
+        if (!string.IsNullOrWhiteSpace(demoPassword))
+            await SeedDemoAccountsAsync(db, users, demoPassword, logger);
+    }
+
+    private static async Task MoveOldUsersToNewcomersAsync(
+        RoleManager<IdentityRole> roles, UserManager<ApplicationUser> users, ILogger logger)
+    {
+        var oldRole = await roles.FindByNameAsync(OldUserRole);
+        if (oldRole is null)
+            return;
+
+        foreach (var user in await users.GetUsersInRoleAsync(OldUserRole))
+        {
+            await users.RemoveFromRoleAsync(user, OldUserRole);
+            if (!await users.IsInRoleAsync(user, NewcomerRole))
+                await users.AddToRoleAsync(user, NewcomerRole);
+        }
+        await roles.DeleteAsync(oldRole);
+        logger.LogInformation("Роль {Old} заменена ролью {New}", OldUserRole, NewcomerRole);
+    }
+
+    private static async Task<(ApplicationUser? User, bool Created)> EnsureUserAsync(
+        UserManager<ApplicationUser> users, string email, string password, string role, ILogger logger)
+    {
+        var user = await users.FindByEmailAsync(email);
+        var created = false;
+        if (user is null)
+        {
+            user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true };
+            var result = await users.CreateAsync(user, password);
+            if (!result.Succeeded)
+            {
+                logger.LogError("Не удалось создать {Email}: {Errors}",
+                    email, string.Join("; ", result.Errors.Select(e => e.Description)));
+                return (null, false);
+            }
+            created = true;
+        }
+        if (!await users.IsInRoleAsync(user, role))
+            await users.AddToRoleAsync(user, role);
+        return (user, created);
+    }
+
+    private static async Task SeedDemoAccountsAsync(
+        AppDbContext db, UserManager<ApplicationUser> users, string password, ILogger logger)
+    {
+        var (curator, curatorCreated) = await EnsureUserAsync(users, DemoCuratorEmail, password, CuratorRole, logger);
+        if (curator is not null && curatorCreated)
+        {
+            var given = await db.Topics
+                .Where(t => t.Subject == Subjects.Geometry && t.OwnerUserId == null)
+                .ExecuteUpdateAsync(s => s.SetProperty(t => t.OwnerUserId, curator.Id));
+            logger.LogInformation("Демо-куратору переданы темы по геометрии: {Count}", given);
+        }
+
+        var (newcomer, _) = await EnsureUserAsync(users, DemoNewcomerEmail, password, NewcomerRole, logger);
+        if (newcomer is null)
+            return;
+
+        var student = await db.Students.FirstOrDefaultAsync(s => s.Nickname == DemoNickname);
+        if (student is not null && student.UserId is null
+            && !await db.Students.AnyAsync(s => s.UserId == newcomer.Id))
+        {
+            student.UserId = newcomer.Id;
+            await db.SaveChangesAsync();
+        }
     }
 
     private static async Task SeedTopicsAsync(AppDbContext db, ILogger logger)
@@ -94,7 +158,7 @@ public static class DbSeeder
 
         Topic ByTitle(string title) => topics.First(t => t.Title == title);
 
-        var newbie9a = new Student { Nickname = "newbie_9a", Grade = 9 };
+        var newbie9a = new Student { Nickname = DemoNickname, Grade = 9 };
         newbie9a.Progress.Add(new TopicProgress { Topic = ByTitle("Рациональные дроби"), CorrectCount = 2, TotalCount = 2 });
         newbie9a.Progress.Add(new TopicProgress { Topic = ByTitle("Квадратные корни"), CorrectCount = 1, TotalCount = 2 });
         newbie9a.Progress.Add(new TopicProgress { Topic = ByTitle("Квадратные уравнения"), CorrectCount = 0, TotalCount = 2 });

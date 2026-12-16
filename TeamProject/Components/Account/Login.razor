@@ -4,43 +4,52 @@
 
 <PageTitle>Вход</PageTitle>
 
-<h1>Вход</h1>
+<div class="auth-wrap">
+    <div class="auth-card">
+        <span class="brand-mark big"><i class="bi bi-rocket-takeoff-fill" aria-hidden="true"></i></span>
+        <h1>Вход</h1>
+        <p class="text-muted">Новички видят свои отметки, кураторы ведут темы и вопросы.</p>
 
-@if (error is not null)
-{
-    <div class="alert alert-danger">@error</div>
-}
+        @if (error is not null)
+        {
+            <div class="alert alert-danger">@error</div>
+        }
 
-<EditForm Model="Input" method="post" OnValidSubmit="LoginAsync" FormName="login" style="max-width: 400px">
-    <DataAnnotationsValidator />
-    <div class="mb-3">
-        <label class="form-label">Почта</label>
-        <InputText class="form-control" @bind-Value="Input.Email" autocomplete="username" />
-        <ValidationMessage For="() => Input.Email" class="text-danger" />
+        <EditForm Model="Input" method="post" OnValidSubmit="LoginAsync" FormName="login">
+            <DataAnnotationsValidator />
+            <div class="mb-3">
+                <label class="form-label" for="email">Почта</label>
+                <InputText id="email" class="form-control" @bind-Value="Input.Email" autocomplete="username" />
+                <ValidationMessage For="() => Input.Email" class="text-danger" />
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="password">Пароль</label>
+                <InputText id="password" type="password" class="form-control" @bind-Value="Input.Password" autocomplete="current-password" />
+                <ValidationMessage For="() => Input.Password" class="text-danger" />
+            </div>
+            <div class="form-check mb-3">
+                <InputCheckbox class="form-check-input" @bind-Value="Input.RememberMe" id="remember" />
+                <label class="form-check-label" for="remember">Запомнить меня</label>
+            </div>
+            <button type="submit" class="btn btn-primary w-100">Войти</button>
+        </EditForm>
+
+        <p class="auth-switch">Ещё нет аккаунта? <a href="account/register">Регистрация новичка</a></p>
     </div>
-    <div class="mb-3">
-        <label class="form-label">Пароль</label>
-        <InputText type="password" class="form-control" @bind-Value="Input.Password" autocomplete="current-password" />
-        <ValidationMessage For="() => Input.Password" class="text-danger" />
-    </div>
-    <div class="form-check mb-3">
-        <InputCheckbox class="form-check-input" @bind-Value="Input.RememberMe" id="remember" />
-        <label class="form-check-label" for="remember">Запомнить меня</label>
-    </div>
-    <button type="submit" class="btn btn-primary">Войти</button>
-    <a class="btn btn-link" href="account/register">Регистрация</a>
-</EditForm>
+</div>
 
 @code {
-    [SupplyParameterFromForm] private LoginModel Input { get; set; } = new();
+    [SupplyParameterFromForm] private LoginModel Input { get; set; } = default!;
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
 
     private string? error;
 
+    protected override void OnInitialized() => Input ??= new();
+
     private async Task LoginAsync()
     {
         var result = await SignInManager.PasswordSignInAsync(
-            Input.Email, Input.Password, Input.RememberMe, lockoutOnFailure: true);
+            Input.Email.Trim(), Input.Password, Input.RememberMe, lockoutOnFailure: true);
 
         if (result.Succeeded)
         {
