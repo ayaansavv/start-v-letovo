@@ -19,12 +19,22 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         b.Entity<Student>(e =>
         {
             e.HasIndex(x => x.Nickname).IsUnique();
+            e.HasOne(x => x.User)
+                .WithMany()
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.UserId).IsUnique();
             e.ToTable(t => t.HasCheckConstraint("ck_students_grade", "grade BETWEEN 7 AND 11"));
         });
 
         b.Entity<Topic>(e =>
         {
+            e.Property(x => x.Version).HasColumnName("xmin");
             e.HasIndex(x => new { x.Subject, x.Grade, x.Title }).IsUnique();
+            e.HasOne(x => x.Owner)
+                .WithMany()
+                .HasForeignKey(x => x.OwnerUserId)
+                .OnDelete(DeleteBehavior.SetNull);
             e.ToTable(t =>
             {
                 t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия')");

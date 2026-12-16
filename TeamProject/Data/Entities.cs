@@ -6,6 +6,8 @@ public static class Subjects
 {
     public const string Math = "Математика";
     public const string Geometry = "Геометрия";
+
+    public static readonly string[] All = [Math, Geometry];
 }
 
 public static class ProgressStatus
@@ -28,6 +30,9 @@ public class Student
     public short Grade { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    public string? UserId { get; set; }
+    public ApplicationUser? User { get; set; }
 
     public List<TopicProgress> Progress { get; set; } = [];
 }
@@ -55,6 +60,12 @@ public class Topic
 
     [Range(1, short.MaxValue)]
     public short SortOrder { get; set; } = 1;
+
+    public string? OwnerUserId { get; set; }
+    public ApplicationUser? Owner { get; set; }
+
+    [Timestamp]
+    public uint Version { get; set; }
 
     public List<Question> Questions { get; set; } = [];
     public List<TopicProgress> Progress { get; set; } = [];

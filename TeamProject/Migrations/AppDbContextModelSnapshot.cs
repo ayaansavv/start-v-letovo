@@ -330,12 +330,20 @@ namespace TeamProject.Migrations
                         .HasColumnType("character varying(30)")
                         .HasColumnName("nickname");
 
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
                     b.HasKey("Id")
                         .HasName("pk_students");
 
                     b.HasIndex("Nickname")
                         .IsUnique()
                         .HasDatabaseName("ix_students_nickname");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_students_user_id");
 
                     b.ToTable("students", t =>
                         {
@@ -355,6 +363,10 @@ namespace TeamProject.Migrations
                     b.Property<short>("Grade")
                         .HasColumnType("smallint")
                         .HasColumnName("grade");
+
+                    b.Property<string>("OwnerUserId")
+                        .HasColumnType("text")
+                        .HasColumnName("owner_user_id");
 
                     b.Property<string>("ReadMoreUrl")
                         .HasMaxLength(300)
@@ -385,8 +397,17 @@ namespace TeamProject.Migrations
                         .HasColumnType("character varying(150)")
                         .HasColumnName("title");
 
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
                     b.HasKey("Id")
                         .HasName("pk_topics");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_topics_owner_user_id");
 
                     b.HasIndex("Subject", "Grade", "Title")
                         .IsUnique()
@@ -520,6 +541,28 @@ namespace TeamProject.Migrations
                         .HasConstraintName("fk_questions_topics_topic_id");
 
                     b.Navigation("Topic");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Student", b =>
+                {
+                    b.HasOne("TeamProject.Data.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("fk_students_asp_net_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TeamProject.Data.Topic", b =>
+                {
+                    b.HasOne("TeamProject.Data.ApplicationUser", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerUserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_topics_asp_net_users_owner_user_id");
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("TeamProject.Data.TopicProgress", b =>
