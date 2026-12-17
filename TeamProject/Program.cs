@@ -11,6 +11,14 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var connectionString = builder.Configuration.GetConnectionString("Default");
+if (!string.IsNullOrWhiteSpace(builder.Configuration["PGHOST"]))
+    connectionString = new Npgsql.NpgsqlConnectionStringBuilder
+    {
+        Host = builder.Configuration["PGHOST"],
+        Database = builder.Configuration["PGDATABASE"],
+        Username = builder.Configuration["PGUSER"],
+        Password = builder.Configuration["PGPASSWORD"],
+    }.ConnectionString;
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException(
         "Не задана строка подключения ConnectionStrings:Default (см. appsettings.Development.json или переменные окружения).");

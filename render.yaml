@@ -1,0 +1,39 @@
+databases:
+  - name: start-v-letovo-db
+    plan: free
+    region: frankfurt
+    databaseName: app
+    user: app
+
+services:
+  - type: web
+    name: start-v-letovo
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./TeamProject/Dockerfile
+    dockerContext: ./TeamProject
+    healthCheckPath: /health
+    envVars:
+      - key: PGHOST
+        fromDatabase:
+          name: start-v-letovo-db
+          property: host
+      - key: PGDATABASE
+        fromDatabase:
+          name: start-v-letovo-db
+          property: database
+      - key: PGUSER
+        fromDatabase:
+          name: start-v-letovo-db
+          property: user
+      - key: PGPASSWORD
+        fromDatabase:
+          name: start-v-letovo-db
+          property: password
+      - key: Seed__AdminPassword
+        generateValue: true
+      - key: PORT
+        value: "8080"
+      - key: TZ
+        value: Europe/Moscow
