@@ -35,5 +35,7 @@ services:
         generateValue: true
       - key: PORT
         value: "8080"
+      - key: ASPNETCORE_FORWARDEDHEADERS_ENABLED
+        value: "true"
       - key: TZ
         value: Europe/Moscow
