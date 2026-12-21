@@ -13,9 +13,10 @@ public record MapTopic(
     int Id, string Subject, short Grade, short Semester, string Title, string? Summary,
     string? ReadMoreUrl, int QuestionCount, string Status);
 
-public record TestQuestion(int Id, string Text);
+public record TestQuestion(int Id, string Text, bool IsNumber, int Level);
 
-public record SelfTest(int TopicId, string Title, string Subject, short Grade, List<TestQuestion> Questions);
+public record SelfTest(
+    int TopicId, string Title, string Subject, short Grade, string? ReadMoreUrl, List<TestQuestion> Questions);
 
 public record TestResult(int Correct, int Total, string Status, HashSet<int> CorrectIds, bool Saved);
 
@@ -97,12 +98,16 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory, ILogger<
         if (topic is null)
             return null;
 
-        var questions = await db.Questions
+        var rows = await db.Questions
             .Where(q => q.TopicId == topicId)
             .OrderBy(q => q.SortOrder)
-            .Select(q => new TestQuestion(q.Id, q.QuestionText))
+            .Select(q => new { q.Id, q.QuestionText, q.CorrectAnswer })
             .ToListAsync();
-        return new SelfTest(topic.Id, topic.Title, topic.Subject, topic.Grade, questions);
+        var questions = rows
+            .Select((q, i) => new TestQuestion(
+                q.Id, q.QuestionText, AnswerRule.IsNumber(q.CorrectAnswer), Difficulty.Level(i + 1)))
+            .ToList();
+        return new SelfTest(topic.Id, topic.Title, topic.Subject, topic.Grade, topic.ReadMoreUrl, questions);
     }
 
     public async Task<TestResult> CheckAsync(int topicId, IReadOnlyDictionary<int, string> answers, string userId)
@@ -151,6 +156,14 @@ public class NewcomerService(IDbContextFactory<AppDbContext> dbFactory, ILogger<
 
 public static class MapFilter
 {
+    public static List<short> Classes(IEnumerable<MapTopic> topics) =>
+        topics.Select(t => t.Grade).Distinct().Order().ToList();
+
+    public static short? PickClass(List<short> classes, int? wanted) =>
+        classes.Count == 0 ? null
+        : wanted is not null && classes.Contains((short)wanted.Value) ? (short)wanted.Value
+        : classes[^1];
+
     public static List<MapTopic> Apply(IEnumerable<MapTopic> topics, string? query, string? status) =>
         topics
             .Where(t => string.IsNullOrEmpty(status) || t.Status == status)
