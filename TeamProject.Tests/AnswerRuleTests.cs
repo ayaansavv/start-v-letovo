@@ -15,9 +15,16 @@ public class AnswerRuleTests
     public void IsCorrect_SkippedAnswer_IsWrong() =>
         Assert.False(AnswerRule.IsCorrect(null, "5"));
 
+    [Theory]
+    [InlineData("0.50", "0,5")]
+    [InlineData("5.0", "5")]
+    [InlineData("−1", "-1")]
+    public void IsCorrect_ComparesNumbersByValue(string given, string correct) =>
+        Assert.True(AnswerRule.IsCorrect(given, correct));
+
     [Fact]
-    public void IsCorrect_ComparesAsText_SoTrailingZeroDiffers() =>
-        Assert.False(AnswerRule.IsCorrect("0.50", "0.5"));
+    public void IsCorrect_WrongNumber_IsWrong() =>
+        Assert.False(AnswerRule.IsCorrect("0,51", "0,5"));
 
     [Theory]
     [InlineData("")]
