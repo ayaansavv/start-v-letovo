@@ -19,12 +19,15 @@ else if (test is null)
 }
 else
 {
-    <a class="back-link" href="@MapLink"><i class="bi bi-arrow-left" aria-hidden="true"></i> Карта тем: @test.Subject</a>
+    <a class="back-link" href="@MapLink"><i class="bi bi-arrow-left" aria-hidden="true"></i> Карта тем: @test.Subject, @test.Grade класс</a>
 
     <div class="test-head">
-        <span class="eyebrow-dark"><i class="bi bi-ui-checks" aria-hidden="true"></i> Самотест · @test.Subject · @test.Grade класс</span>
+        <p class="test-meta">Самотест по теме</p>
         <h1>@test.Title</h1>
-        <p class="text-muted">Ответ — одно число или одно слово. Регистр, пробелы по краям и запятая вместо точки не важны.</p>
+        @if (test.Questions.Count > 0)
+        {
+            <p class="text-muted mb-0">@LevelSummary. Ответ — одно число или одно слово. Регистр, пробелы по краям и запятая вместо точки не важны.</p>
+        }
     </div>
 
     @if (test.Questions.Count == 0)
@@ -37,73 +40,92 @@ else
     }
     else
     {
-        <form class="test-form" @onsubmit="CheckAsync">
+        <form class="test-form" @onsubmit="CheckAsync" novalidate>
             @for (var i = 0; i < test.Questions.Count; i++)
             {
                 var q = test.Questions[i];
                 var number = i + 1;
-                <div class="question-card @QuestionCss(q.Id)">
+                var inputError = result is null ? AnswerRule.InputError(answers[q.Id], q.IsNumber) : null;
+                <div class="question-card @QuestionCss(q.Id)" @key="q.Id">
                     <div class="q-num">@number</div>
                     <div class="q-body">
+                        <span class="q-level level-@q.Level">
+                            <span class="level-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                            @Difficulty.Title(q.Level)
+                        </span>
                         <label for="q-@q.Id">@q.Text</label>
                         <div class="q-input">
-                            <input id="q-@q.Id" class="form-control" autocomplete="off" placeholder="Ответ" maxlength="100"
-                                   @bind="answers[q.Id]" @bind:event="oninput" disabled="@(result is not null)" />
+                            <input id="q-@q.Id" class="form-control" autocomplete="off" maxlength="100"
+                                   inputmode="@(q.IsNumber ? "decimal" : "text")"
+                                   placeholder="@(q.IsNumber ? "число" : "слово")"
+                                   aria-invalid="@(inputError is null ? "false" : "true")"
+                                   aria-describedby="@(inputError is null ? null : $"q-{q.Id}-error")"
+                                   @bind="answers[q.Id]" @bind:event="oninput" @bind:after="ClearError" disabled="@(result is not null)" />
                             @if (result is not null)
                             {
                                 @if (result.CorrectIds.Contains(q.Id))
                                 {
-                                    <span class="verdict verdict-ok"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> верно</span>
+                                    <span class="verdict verdict-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> верно</span>
                                 }
                                 else
                                 {
-                                    <span class="verdict verdict-bad"><i class="bi bi-x-circle-fill" aria-hidden="true"></i> неверно</span>
+                                    <span class="verdict verdict-bad"><i class="bi bi-x-lg" aria-hidden="true"></i> неверно</span>
                                 }
                             }
                         </div>
+                        @if (inputError is not null)
+                        {
+                            <div class="q-error" id="q-@q.Id-error">@inputError</div>
+                        }
                     </div>
                 </div>
             }
 
             @if (error is not null)
             {
-                <div class="alert alert-warning">@error</div>
+                <div class="alert alert-warning" role="alert">@error</div>
             }
 
             @if (result is null)
             {
-                <button type="submit" class="btn btn-primary btn-lg"><i class="bi bi-check2-circle" aria-hidden="true"></i> Проверить</button>
+                <button type="submit" class="btn btn-primary btn-lg">Проверить ответы</button>
             }
         </form>
 
         @if (result is not null)
         {
-            <div class="result-card @(result.Status == ProgressStatus.Known ? "result-known" : "result-repeat")">
-                <ProgressRing Percent="@ProgressRule.Percent(result.Correct, result.Total)" Size="112" />
+            <div class="result-card" role="status">
+                <div class="score"><strong>@result.Correct</strong><span>из @result.Total</span></div>
                 <div class="result-text">
-                    <h2>@(result.Status == ProgressStatus.Known ? "Отлично, тему ты знаешь!" : "Эту тему стоит повторить")</h2>
-                    <p>Верно @result.Correct из @result.Total. Отметка: <StatusBadge Status="@result.Status" /></p>
+                    <h2>@(result.Status == ProgressStatus.Known ? "Тему ты знаешь" : "Эту тему стоит повторить")</h2>
+                    <p class="mb-2">Отметка: <StatusBadge Status="@result.Status" /></p>
                     @if (result.Saved)
                     {
-                        <p class="small mb-2"><i class="bi bi-cloud-check" aria-hidden="true"></i> Результат сохранён на твоей карте тем.</p>
+                        <p class="small text-muted mb-3">Результат сохранён на твоей карте тем.</p>
                     }
                     else
                     {
                         <AuthorizeView>
                             <Authorized>
-                                <p class="small text-muted mb-2">Результат не сохраняется: отметки ведутся только у новичков.</p>
+                                <p class="small text-muted mb-3">Результат не сохраняется: отметки ведутся только у новичков.</p>
                             </Authorized>
                             <NotAuthorized>
-                                <p class="small mb-2">Чтобы результат сохранился, <a href="account/register">зарегистрируйся</a> или <a href="account/login">войди</a>.</p>
+                                <p class="small mb-3">Чтобы результат сохранился, <a href="account/register">зарегистрируйся</a> или <a href="account/login">войди</a>.</p>
                             </NotAuthorized>
                         </AuthorizeView>
                     }
                     <div class="row-actions">
-                        <button type="button" class="btn btn-soft" @onclick="Retry"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Пройти ещё раз</button>
+                        <button type="button" class="btn btn-soft" @onclick="Retry">Пройти ещё раз</button>
                         <a class="btn btn-primary" href="@MapLink">К карте тем</a>
                     </div>
                 </div>
             </div>
+
+            <section class="materials-panel">
+                <h2>Материалы по теме</h2>
+                <p class="text-muted">Статьи, книги, курсы и задачи, чтобы разобраться в теме глубже.</p>
+                <MaterialsList Links="StudyLinks.For(test.Subject, test.Title, test.ReadMoreUrl)" />
+            </section>
         }
     }
 }
@@ -124,7 +146,26 @@ else
     private string TitleText => test is null ? "Самотест" : $"Самотест: {test.Title}";
 
     private string MapLink =>
-        test is null ? "" : $"map/{Uri.EscapeDataString(test.Subject)}" + (GradeQuery is null ? "" : $"?grade={GradeQuery}");
+        test is null ? ""
+        : $"map/{Uri.EscapeDataString(test.Subject)}?" + (GradeQuery is null ? "" : $"grade={GradeQuery}&") + $"class={test.Grade}";
+
+    private string LevelSummary
+    {
+        get
+        {
+            var counts = test!.Questions.GroupBy(q => q.Level).ToDictionary(g => g.Key, g => g.Count());
+            var parts = new List<string>();
+            if (counts.TryGetValue(1, out var easy))
+                parts.Add($"{easy} {Russian.Plural(easy, "лёгкий", "лёгких", "лёгких")}");
+            if (counts.TryGetValue(2, out var medium))
+                parts.Add($"{medium} {Russian.Plural(medium, "средний", "средних", "средних")}");
+            if (counts.TryGetValue(3, out var hard))
+                parts.Add($"{hard} {Russian.Plural(hard, "сложный", "сложных", "сложных")}");
+            var total = test.Questions.Count;
+            var list = parts.Count > 1 ? string.Join(", ", parts.Take(parts.Count - 1)) + " и " + parts[^1] : parts[0];
+            return $"{total} {Russian.Plural(total, "вопрос", "вопроса", "вопросов")}: {list}";
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -149,10 +190,17 @@ else
             error = "Ответь хотя бы на один вопрос.";
             return;
         }
+        if (test!.Questions.Any(q => AnswerRule.InputError(answers[q.Id], q.IsNumber) is not null))
+        {
+            error = "Исправь ответы, под которыми есть подсказка, и проверь ещё раз.";
+            return;
+        }
 
         var user = (await AuthState!).User;
         result = await Newcomers.CheckAsync(TopicId, answers, user.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
     }
+
+    private void ClearError() => error = null;
 
     private void Retry()
     {

@@ -55,6 +55,7 @@ else if (form is not null)
                 <div class="mb-3">
                     <label class="form-label" for="text">Вопрос</label>
                     <InputTextArea id="text" class="form-control" rows="3" @bind-Value="form.QuestionText" />
+                    <div class="form-text">Вопросы идут в порядке добавления: первые три — лёгкие, четвёртый и пятый — средние, шестой — сложный.</div>
                     <ValidationMessage For="() => form.QuestionText" class="text-danger" />
                 </div>
                 <div class="mb-4">

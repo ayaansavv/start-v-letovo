@@ -3,16 +3,16 @@
 <header class="site-header">
     <div class="container header-row">
         <a class="brand" href="">
-            <span class="brand-mark"><i class="bi bi-rocket-takeoff-fill" aria-hidden="true"></i></span>
+            <span class="brand-mark" aria-hidden="true"></span>
             <span class="brand-text">Старт в&nbsp;Летово</span>
         </a>
 
         <nav class="main-nav" aria-label="Основное меню">
-            <NavLink class="nav-pill" href="" Match="NavLinkMatch.All"><i class="bi bi-map" aria-hidden="true"></i> Карта тем</NavLink>
-            <NavLink class="nav-pill" href="memo"><i class="bi bi-journal-text" aria-hidden="true"></i> Памятка</NavLink>
+            <NavLink class="nav-pill" href="" Match="NavLinkMatch.All">Карта тем</NavLink>
+            <NavLink class="nav-pill" href="memo">Памятка</NavLink>
             <AuthorizeView Roles="@DbSeeder.CatalogRoles">
-                <NavLink class="nav-pill" href="topics"><i class="bi bi-collection" aria-hidden="true"></i> Темы</NavLink>
-                <NavLink class="nav-pill" href="questions"><i class="bi bi-patch-question" aria-hidden="true"></i> Вопросы</NavLink>
+                <NavLink class="nav-pill" href="topics">Темы</NavLink>
+                <NavLink class="nav-pill" href="questions">Вопросы</NavLink>
             </AuthorizeView>
         </nav>
 
@@ -46,7 +46,7 @@
 
 <footer class="site-footer">
     <div class="container footer-row">
-        <span><i class="bi bi-rocket-takeoff" aria-hidden="true"></i> Старт в Летово — учебный проект о том, как быстрее освоиться новичкам.</span>
+        <span>Старт в Летово: учебный проект о том, как новичку быстрее освоиться в школе.</span>
         <span class="text-muted">Цифры на сайте — из опроса 25 учеников Летово, ноябрь 2026.</span>
     </div>
 </footer>

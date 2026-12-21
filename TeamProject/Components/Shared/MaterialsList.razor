@@ -1,0 +1,23 @@
+<ul class="materials-list">
+    @foreach (var link in Links)
+    {
+        <li>
+            <span class="materials-kind">@link.Kind</span>
+            <span>
+                @if (link.Url is null)
+                {
+                    <span>@link.Title</span>
+                }
+                else
+                {
+                    <a href="@link.Url" target="_blank" rel="noopener noreferrer">@link.Title</a>
+                }
+                <span class="note">, @link.Note</span>
+            </span>
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter, EditorRequired] public List<StudyLink> Links { get; set; } = [];
+}

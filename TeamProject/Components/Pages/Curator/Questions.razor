@@ -70,7 +70,7 @@ else
                                 <div class="row-title">@q.TopicTitle</div>
                                 <div class="row-sub">@q.Subject, @q.Grade класс</div>
                             </td>
-                            <td>@q.SortOrder</td>
+                            <td class="text-nowrap">@q.SortOrder<span class="level-note">@Difficulty.Title(Difficulty.Level(q.SortOrder))</span></td>
                             <td class="question-cell">@q.QuestionText</td>
                             <td><code class="answer-code">@q.CorrectAnswer</code></td>
                             <td class="text-end text-nowrap">
