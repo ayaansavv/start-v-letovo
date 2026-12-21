@@ -9,7 +9,7 @@ CREATE TABLE students (
 
 CREATE TABLE topics (
     id             integer      GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    subject        varchar(20)  NOT NULL CHECK (subject IN ('Математика', 'Геометрия')),
+    subject        varchar(20)  NOT NULL CHECK (subject IN ('Математика', 'Геометрия', 'Информатика')),
     grade          smallint     NOT NULL CHECK (grade BETWEEN 7 AND 11),
     semester       smallint     NOT NULL CHECK (semester IN (1, 2)),
     title          varchar(150) NOT NULL,

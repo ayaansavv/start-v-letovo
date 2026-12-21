@@ -6,8 +6,9 @@ public static class Subjects
 {
     public const string Math = "Математика";
     public const string Geometry = "Геометрия";
+    public const string Informatics = "Информатика";
 
-    public static readonly string[] All = [Math, Geometry];
+    public static readonly string[] All = [Math, Geometry, Informatics];
 }
 
 public static class ProgressStatus

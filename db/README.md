@@ -50,7 +50,7 @@ Must-истории MVP:
 |---|---|---|
 | `students` | `nickname UNIQUE` | два ученика с одним ником невозможны |
 | `students`, `topics` | `grade CHECK (7–11)` | в Летово учатся с 7 по 11 класс |
-| `topics` | `subject CHECK ('Математика', 'Геометрия')` | в MVP только два предмета |
+| `topics` | `subject CHECK ('Математика', 'Геометрия', 'Информатика')` | на сайте три предмета |
 | `topics` | `semester CHECK (1, 2)` | полугодий два |
 | `topics` | `UNIQUE (subject, grade, title)` | одна тема не дублируется в одном классе |
 | `questions` | `UNIQUE (topic_id, sort_order)` | порядок вопросов в тесте не повторяется |

@@ -37,7 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
                 .OnDelete(DeleteBehavior.SetNull);
             e.ToTable(t =>
             {
-                t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия')");
+                t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия', 'Информатика')");
                 t.HasCheckConstraint("ck_topics_grade", "grade BETWEEN 7 AND 11");
                 t.HasCheckConstraint("ck_topics_semester", "semester IN (1, 2)");
                 t.HasCheckConstraint("ck_topics_sort_order", "sort_order > 0");

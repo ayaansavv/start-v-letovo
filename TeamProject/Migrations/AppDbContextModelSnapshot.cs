@@ -421,7 +421,7 @@ namespace TeamProject.Migrations
 
                             t.HasCheckConstraint("ck_topics_sort_order", "sort_order > 0");
 
-                            t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия')");
+                            t.HasCheckConstraint("ck_topics_subject", "subject IN ('Математика', 'Геометрия', 'Информатика')");
                         });
                 });
 
