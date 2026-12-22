@@ -71,6 +71,14 @@ public class SelfTestTests
     }
 
     [Fact]
+    public void Catalog_QuestionsDoNotRepeat()
+    {
+        var texts = TopicCatalog.Topics.SelectMany(t => t.Questions).Select(q => q.Text).ToList();
+
+        Assert.Equal(texts.Count, texts.Distinct().Count());
+    }
+
+    [Fact]
     public void Catalog_TitlesAreUniqueInsideSubject()
     {
         var keys = TopicCatalog.Topics.Select(t => (t.Subject, t.Title)).ToList();
