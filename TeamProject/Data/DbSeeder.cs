@@ -117,45 +117,35 @@ public static class DbSeeder
 
     private static async Task SeedCatalogAsync(AppDbContext db, ILogger logger)
     {
-        if (await db.Topics.AnyAsync(t => t.Subject == Subjects.Informatics))
+        var titles = TopicCatalog.Topics.Select(t => t.Title).ToList();
+        if (await db.Questions.AnyAsync(q => titles.Contains(q.Topic.Title)))
             return;
 
-        var existing = await db.Topics.Include(t => t.Questions).ToListAsync();
+        var existing = await db.Topics.ToListAsync();
         var added = 0;
-        var updated = 0;
         foreach (var item in TopicCatalog.Topics)
         {
             var topic = existing.FirstOrDefault(t =>
                 t.Subject == item.Subject && t.Grade == item.Grade && t.Title == item.Title);
             if (topic is null)
             {
-                db.Topics.Add(new Topic
+                topic = new Topic
                 {
                     Subject = item.Subject,
                     Grade = item.Grade,
                     Semester = item.Semester,
                     SortOrder = item.SortOrder,
                     Title = item.Title,
-                    Summary = item.Summary,
-                    Questions = NewQuestions(item),
-                });
+                };
+                db.Topics.Add(topic);
                 added++;
             }
-            else if (topic.Questions.Count < item.Questions.Length)
-            {
-                db.Questions.RemoveRange(topic.Questions);
-                await db.SaveChangesAsync();
-                foreach (var question in NewQuestions(item))
-                {
-                    question.TopicId = topic.Id;
-                    db.Questions.Add(question);
-                }
-                updated++;
-            }
+            topic.Summary = item.Summary;
+            topic.Questions.AddRange(NewQuestions(item));
         }
 
         await db.SaveChangesAsync();
-        logger.LogInformation("Каталог тем: добавлено {Added}, вопросы обновлены в {Updated}", added, updated);
+        logger.LogInformation("Каталог тем: новых тем {Added}, всего {Total}", added, TopicCatalog.Topics.Length);
     }
 
     private static async Task SeedStudentsAsync(AppDbContext db, ILogger logger)
