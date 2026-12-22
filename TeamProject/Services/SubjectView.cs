@@ -22,6 +22,6 @@ public static class SubjectView
     {
         Subjects.Geometry => "Планиметрия, векторы и стереометрия",
         Subjects.Informatics => "Логика, Python и алгоритмы",
-        _ => "Алгебра от степеней до производной",
+        _ => "Алгебра от делимости до логарифмов",
     };
 }

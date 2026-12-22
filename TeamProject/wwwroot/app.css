@@ -263,7 +263,7 @@ code { color: var(--emerald); }
 .question-card { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 0 16px; padding: 26px 0; border-bottom: 1px solid var(--line); }
 .q-num { font-size: 1.25rem; font-weight: 600; font-variation-settings: "SHRP" 100; line-height: 1.2; color: var(--teal); }
 .q-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.q-body label { font-size: 1.125rem; font-weight: 450; }
+.q-body label { font-size: 1.125rem; font-weight: 450; white-space: pre-wrap; }
 .q-level { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--muted); }
 .level-dots { display: inline-flex; align-items: flex-end; gap: 3px; height: 14px; }
 .level-dots i { width: 4px; border-radius: 2px; background: var(--line-strong); }
