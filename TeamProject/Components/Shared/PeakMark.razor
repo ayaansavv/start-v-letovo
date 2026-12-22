@@ -1,4 +1,4 @@
-<svg class="logo peak-mark @(Animated ? "logo-animated" : "")" viewBox="82 10 136 120" aria-hidden="true">
+<svg class="logo peak-mark" viewBox="82 10 136 120" aria-hidden="true">
     <path class="logo-peak" d="M106 76V120H190V76M148 20V120" />
     @if (Birds)
     {
@@ -9,5 +9,4 @@
 
 @code {
     [Parameter] public bool Birds { get; set; } = true;
-    [Parameter] public bool Animated { get; set; }
 }

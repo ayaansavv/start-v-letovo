@@ -7,7 +7,7 @@
 <section class="hero">
     <div class="container">
         <h1 class="hero-logo">
-            <BrandLogo Animated="true" />
+            <BrandLogo />
             <span class="hero-words"><span>Begin</span> <span>in</span> <span>Letovo,</span> <span>infinity</span> <span>mind</span></span>
         </h1>
         <div class="hero-row">
@@ -186,14 +186,6 @@
         </AuthorizeView>
     </section>
 }
-
-<section class="section name-story">
-    <PeakMark />
-    <div>
-        <h2>Почему BiLim</h2>
-        <p>Begin in Letovo, infinity mind. Буквы iLi складываются в китайский иероглиф <span lang="zh">山</span>, «гора». Птицы над i похожи на знак тона в китайском и на галочку «верно».</p>
-    </div>
-</section>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
