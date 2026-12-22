@@ -2,14 +2,12 @@
 
 <header class="site-header">
     <div class="container header-row">
-        <a class="brand" href="">
-            <span class="brand-mark" aria-hidden="true"></span>
-            <span class="brand-text">Старт в&nbsp;Летово</span>
-        </a>
+        <a class="brand" href=""><BrandLogo /></a>
 
         <nav class="main-nav" aria-label="Основное меню">
             <NavLink class="nav-pill" href="" Match="NavLinkMatch.All">Карта тем</NavLink>
             <NavLink class="nav-pill" href="memo">Памятка</NavLink>
+            <NavLink class="nav-pill" href="letovo">Летово в&nbsp;сети</NavLink>
             <AuthorizeView Roles="@DbSeeder.CatalogRoles">
                 <NavLink class="nav-pill" href="topics">Темы</NavLink>
                 <NavLink class="nav-pill" href="questions">Вопросы</NavLink>
@@ -46,8 +44,9 @@
 
 <footer class="site-footer">
     <div class="container footer-row">
-        <span>Старт в Летово: учебный проект о том, как новичку быстрее освоиться в школе.</span>
-        <span class="text-muted">Цифры на сайте — из опроса 25 учеников Летово, ноябрь 2026.</span>
+        <a class="brand" href=""><BrandLogo /></a>
+        <span>Begin in Letovo, infinity mind</span>
+        <span class="text-muted">Учебный проект, не официальный сайт школы</span>
     </div>
 </footer>
 

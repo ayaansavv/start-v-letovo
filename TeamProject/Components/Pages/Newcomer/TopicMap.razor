@@ -21,10 +21,10 @@ else if (loading)
 }
 else
 {
-    <div class="map-head">
+    <div class="map-head @SubjectView.Css(Subject)">
         <div>
             <h1>@Subject</h1>
-            <p>Темы, которые одноклассники прошли до @grade класса. Выбери класс, чтобы увидеть его темы. Отметка ставится по последнему самотесту.</p>
+            <p>Темы, которые одноклассники прошли до @grade класса. Выбери класс, чтобы увидеть его темы.</p>
         </div>
         @if (student is not null && ClassTopics.Count > 0)
         {
@@ -35,7 +35,6 @@ else
     @if (student is null)
     {
         <div class="notice notice-warn">
-            <i class="bi bi-info-circle" aria-hidden="true"></i>
             <div>Ты смотришь как гость. <a href="account/register">Зарегистрируйся</a> или <a href="account/login">войди</a>, чтобы видеть свои отметки и сохранять результаты самотестов.</div>
         </div>
     }

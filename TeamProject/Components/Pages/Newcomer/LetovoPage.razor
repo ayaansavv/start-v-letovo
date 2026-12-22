@@ -1,0 +1,47 @@
+@page "/letovo"
+
+<PageTitle>Летово в сети — BiLim</PageTitle>
+
+<div class="page-head">
+    <div>
+        <h1>Летово в сети</h1>
+        <p class="lead mb-0">Официальные страницы школы: где читать новости, смотреть видео и узнавать о поступлении.</p>
+    </div>
+</div>
+
+<section aria-labelledby="social">
+    <h2 id="social" class="group-title">Соцсети</h2>
+    <div class="social-grid">
+        @foreach (var link in SchoolLinks.Social)
+        {
+            <a class="social-tile" href="@link.Url" target="_blank" rel="noopener noreferrer">
+                <strong>@link.Title</strong>
+                <span>@link.Note</span>
+                <span class="link-address">@link.Address</span>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section" aria-labelledby="sites">
+    <h2 id="sites" class="group-title">Сайты</h2>
+    <div class="row-list">
+        @foreach (var link in SchoolLinks.Sites)
+        {
+            <a class="row-item row-link site-row" href="@link.Url" target="_blank" rel="noopener noreferrer">
+                <span class="row-title">@link.Title</span>
+                <span class="site-note">@link.Note</span>
+                <span class="link-address">@link.Address</span>
+            </a>
+        }
+    </div>
+</section>
+
+<section class="section contacts" aria-labelledby="contacts">
+    <h2 id="contacts" class="group-title">Связаться со школой</h2>
+    <dl>
+        <div><dt>Телефон</dt><dd><a href="@SchoolLinks.PhoneUrl">@SchoolLinks.Phone</a></dd></div>
+        <div><dt>Почта</dt><dd><a href="mailto:@SchoolLinks.Email">@SchoolLinks.Email</a></dd></div>
+        <div><dt>Адрес</dt><dd>@SchoolLinks.Address</dd></div>
+    </dl>
+</section>

@@ -19,14 +19,13 @@ else if (test is null)
 }
 else
 {
-    <a class="back-link" href="@MapLink"><i class="bi bi-arrow-left" aria-hidden="true"></i> Карта тем: @test.Subject, @test.Grade класс</a>
+    <a class="back-link" href="@MapLink"><i class="bi bi-arrow-left" aria-hidden="true"></i> @test.Subject, @test.Grade класс</a>
 
-    <div class="test-head">
-        <p class="test-meta">Самотест по теме</p>
+    <div class="test-head @SubjectView.Css(test.Subject)">
         <h1>@test.Title</h1>
         @if (test.Questions.Count > 0)
         {
-            <p class="text-muted mb-0">@LevelSummary. Ответ — одно число или одно слово. Регистр, пробелы по краям и запятая вместо точки не важны.</p>
+            <p class="text-muted mb-0">Самотест, @LevelSummary. Ответ — одно число или одно слово. Регистр, пробелы по краям и запятая вместо точки не важны.</p>
         }
     </div>
 
@@ -65,11 +64,11 @@ else
                             {
                                 @if (result.CorrectIds.Contains(q.Id))
                                 {
-                                    <span class="verdict verdict-ok"><i class="bi bi-check-lg" aria-hidden="true"></i> верно</span>
+                                    <span class="verdict verdict-ok"><BirdIcon /> верно</span>
                                 }
                                 else
                                 {
-                                    <span class="verdict verdict-bad"><i class="bi bi-x-lg" aria-hidden="true"></i> неверно</span>
+                                    <span class="verdict verdict-bad">неверно</span>
                                 }
                             }
                         </div>
@@ -95,7 +94,10 @@ else
         @if (result is not null)
         {
             <div class="result-card" role="status">
-                <div class="score"><strong>@result.Correct</strong><span>из @result.Total</span></div>
+                <div class="score">
+                    <PeakMark Birds="@(result.Status == ProgressStatus.Known)" Animated="true" />
+                    <p><strong>@result.Correct</strong> из @result.Total</p>
+                </div>
                 <div class="result-text">
                     <h2>@(result.Status == ProgressStatus.Known ? "Тему ты знаешь" : "Эту тему стоит повторить")</h2>
                     <p class="mb-2">Отметка: <StatusBadge Status="@result.Status" /></p>

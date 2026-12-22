@@ -2,53 +2,45 @@
 @inject NewcomerService Newcomers
 @inject AccountService Accounts
 
-<PageTitle>Старт в Летово</PageTitle>
+<PageTitle>BiLim — Begin in Letovo, infinity mind</PageTitle>
 
-<section class="hero paper">
-    <div class="hero-text">
-        @if (student is not null)
-        {
-            <p class="hero-greeting">Привет, @student.Nickname! Ты поступаешь в @student.Grade класс.</p>
-            <h1>Догони класс до 1&nbsp;сентября</h1>
-            <p class="lead">Здесь всё, что одноклассники прошли до @student.Grade класса. Проверь себя самотестом и повтори то, что отмечено «надо повторить».</p>
-        }
-        else
-        {
-            <h1>Приходи 1&nbsp;сентября готовым</h1>
-            <p class="lead">Темы, которые одноклассники уже прошли, самотест по каждой теме, материалы для подготовки и памятка о том, как всё устроено в Летово.</p>
-        }
-        <div class="hero-cta">
-            <a class="btn btn-primary btn-lg" href="#subjects">Открыть карту тем</a>
-            <a class="btn btn-soft btn-lg" href="memo">Памятка новичка</a>
-        </div>
-    </div>
-    <div class="hero-side">
-        <div class="countdown">
-            <span class="countdown-num">@days</span>
-            <span class="countdown-label">@Russian.Plural(days, "день", "дня", "дней") до 1&nbsp;сентября</span>
-        </div>
-        @if (student is not null)
-        {
-            <div class="hero-card">
-                <ProgressRing Percent="@OverallPercent" Caption="знаю" Size="76" />
-                <div class="hero-card-text"><strong>@Known из @Total</strong> @Russian.Plural(Total, "темы", "тем", "тем") уже на «знаю»</div>
+<section class="hero">
+    <div class="container">
+        <h1 class="hero-logo">
+            <BrandLogo Animated="true" />
+            <span class="hero-words"><span>Begin</span> <span>in</span> <span>Letovo,</span> <span>infinity</span> <span>mind</span></span>
+        </h1>
+        <div class="hero-row">
+            <div class="hero-text">
+                @if (student is not null)
+                {
+                    <p class="lead"><strong>Привет, @student.Nickname!</strong> Здесь всё, что одноклассники прошли до @student.Grade класса. Пройди самотесты и повтори то, что отмечено «надо повторить».</p>
+                }
+                else
+                {
+                    <p class="lead">Поступил в Летово? Узнай, какие темы одноклассники уже прошли, проверь себя и приходи 1&nbsp;сентября готовым.</p>
+                }
+                <div class="hero-cta">
+                    <a class="btn btn-light btn-lg" href="#subjects">Открыть карту тем</a>
+                    <a class="btn btn-ghost btn-lg" href="memo">Памятка новичка</a>
+                </div>
             </div>
-        }
+            <div class="hero-side">
+                <p class="countdown"><strong>@days</strong> @Russian.Plural(days, "день", "дня", "дней") до 1&nbsp;сентября</p>
+                @if (student is not null && Total > 0)
+                {
+                    <div class="hero-progress">
+                        <div class="stack-bar" aria-hidden="true"><span class="seg-known" style="width: @OverallPercent%"></span></div>
+                        <span>Знаешь @Known из @Total @Russian.Plural(Total, "темы", "тем", "тем")</span>
+                    </div>
+                }
+            </div>
+        </div>
     </div>
 </section>
 
-@if (student is null)
-{
-    <section class="facts" aria-label="Итоги опроса учеников">
-        <div class="fact"><span class="fact-num">24<small>/25</small></span><span>новичков не знали точно, какие темы будут в первом полугодии</span></div>
-        <div class="fact"><span class="fact-num">19<small>/25</small></span><span>привыкали к учёбе дольше месяца</span></div>
-        <div class="fact"><span class="fact-num">17<small>/25</small></span><span>готовы пользоваться сайтом с материалами</span></div>
-    </section>
-}
-
 <AuthorizeView Roles="@DbSeeder.CatalogRoles">
     <div class="notice notice-info">
-        <i class="bi bi-person-gear" aria-hidden="true"></i>
         <div>Вы вошли как @(context.User.IsInRole(DbSeeder.AdminRole) ? "администратор" : "куратор"). Темы и вопросы самотеста ведутся в разделах <a href="topics">«Темы»</a> и <a href="questions">«Вопросы»</a>.</div>
     </div>
 </AuthorizeView>
@@ -57,7 +49,7 @@
     <div class="section-head">
         <div>
             <h2>Карта тем</h2>
-            <p class="text-muted mb-0">Что одноклассники прошли до @grade класса: по классам и полугодиям</p>
+            <p class="text-muted mb-0">Что одноклассники прошли до @grade класса</p>
         </div>
         @if (student is null)
         {
@@ -92,15 +84,13 @@
     @if (grade == 7)
     {
         <div class="empty-state small-state">
-            <i class="bi bi-flag" aria-hidden="true"></i>
             <h3 class="h5">В 7 классе все начинают вместе</h3>
-            <p>Одноклассники ещё ничего не прошли без тебя. Загляни в <a href="memo">памятку</a>: там про оценивание, оформление работ и быт.</p>
+            <p>Одноклассники ещё ничего не прошли без тебя. Загляни в <a href="memo">памятку</a>: там про пансион, наставников и план на лето.</p>
         </div>
     }
     else if (subjects.Count == 0)
     {
         <div class="empty-state small-state">
-            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
             <h3 class="h5">Темы для @grade класса ещё собираются</h3>
             <p>Кураторы добавят их к лету. А пока прочитай <a href="memo">памятку новичка</a>.</p>
         </div>
@@ -110,31 +100,21 @@
         <div class="subject-grid">
             @foreach (var s in subjects)
             {
-                <a class="subject-card" href="@MapLink(s.Subject)">
-                    <span class="subject-glyph" aria-hidden="true">@SubjectGlyph(s.Subject)</span>
-                    <div class="subject-top">
-                        <h3>@s.Subject</h3>
-                        <span class="subject-count">@s.Total @Russian.Plural(s.Total, "тема", "темы", "тем")</span>
-                    </div>
-                    <div class="subject-body">
+                <a class="subject-panel @SubjectView.Css(s.Subject)" href="@MapLink(s.Subject)">
+                    <span class="subject-glyph" aria-hidden="true">@SubjectView.Glyph(s.Subject)</span>
+                    <h3>@s.Subject</h3>
+                    <p>@SubjectView.Note(s.Subject)</p>
+                    <div class="subject-foot">
+                        <span>@s.Total @Russian.Plural(s.Total, "тема", "темы", "тем")</span>
                         @if (student is not null)
                         {
+                            <span>знаешь @s.Known, повторить @s.Repeat</span>
                             <div class="stack-bar" aria-hidden="true">
                                 <span class="seg-known" style="width: @ProgressRule.Percent(s.Known, s.Total)%"></span>
                                 <span class="seg-repeat" style="width: @ProgressRule.Percent(s.Repeat, s.Total)%"></span>
                             </div>
-                            <div class="legend">
-                                <span><i class="dot dot-known"></i>знаю @s.Known</span>
-                                <span><i class="dot dot-repeat"></i>повторить @s.Repeat</span>
-                                <span><i class="dot dot-unchecked"></i>не проверено @s.NotChecked</span>
-                            </div>
-                        }
-                        else
-                        {
-                            <p class="text-muted">@SubjectNote(s.Subject)</p>
                         }
                     </div>
-                    <span class="subject-link">Открыть карту</span>
                 </a>
             }
         </div>
@@ -156,14 +136,14 @@
                 <div class="row-item">
                     <div>
                         <div class="row-title">@t.Title</div>
-                        <div class="row-sub">@t.Subject · @t.Grade класс, @t.Semester полугодие</div>
+                        <div class="row-sub">@t.Subject, @t.Grade класс, @t.Semester полугодие</div>
                     </div>
                     <div class="row-actions">
                         @if (t.ReadMoreUrl is not null)
                         {
-                            <a class="btn btn-soft btn-sm" href="@t.ReadMoreUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-book" aria-hidden="true"></i> Что почитать?</a>
+                            <a class="btn btn-soft btn-sm" href="@t.ReadMoreUrl" target="_blank" rel="noopener noreferrer">Что почитать?</a>
                         }
-                        <a class="btn btn-primary btn-sm" href="test/@t.Id"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Пройти ещё раз</a>
+                        <a class="btn btn-primary btn-sm" href="test/@t.Id">Пройти ещё раз</a>
                     </div>
                 </div>
             }
@@ -175,29 +155,27 @@
 {
     <section class="section">
         <div class="section-head"><h2>Как это работает</h2></div>
-        <div class="steps">
-            <div class="step">
-                <span class="step-num">1</span>
+        <ol class="steps">
+            <li class="step">
                 <h3>Выбери класс</h3>
                 <p>Увидишь темы по математике, геометрии и информатике, которые одноклассники прошли до тебя.</p>
-            </div>
-            <div class="step">
-                <span class="step-num">2</span>
+            </li>
+            <li class="step">
                 <h3>Пройди самотест</h3>
                 <p>Шесть вопросов по теме: три лёгких, два средних и один сложный. Проверка сразу.</p>
-            </div>
-            <div class="step">
-                <span class="step-num">3</span>
+            </li>
+            <li class="step">
+                <BirdIcon />
                 <h3>Повтори нужное</h3>
-                <p>Отметки «знаю» и «надо повторить» покажут, что подтянуть, а к каждой теме есть статьи, книги и курсы.</p>
-            </div>
-        </div>
+                <p>К каждой теме есть статьи, книги и курсы. Выученная тема получает птицу.</p>
+            </li>
+        </ol>
         <AuthorizeView>
             <NotAuthorized>
                 <div class="cta-card">
                     <div>
                         <h3>Сохраняй свои отметки</h3>
-                        <p class="mb-0">Зарегистрируйся как новичок: результаты самотестов останутся на твоей карте.</p>
+                        <p class="mb-0">После регистрации результаты самотестов останутся на твоей карте.</p>
                     </div>
                     <div class="cta-actions">
                         <a class="btn btn-primary" href="account/register">Зарегистрироваться</a>
@@ -208,6 +186,14 @@
         </AuthorizeView>
     </section>
 }
+
+<section class="section name-story">
+    <PeakMark />
+    <div>
+        <h2>Почему BiLim</h2>
+        <p>Begin in Letovo, infinity mind. Буквы iLi складываются в китайский иероглиф <span lang="zh">山</span>, «гора». Птицы над i похожи на знак тона в китайском и на галочку «верно».</p>
+    </div>
+</section>
 
 @code {
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
@@ -255,18 +241,4 @@
 
     private string MapLink(string subject) =>
         $"map/{Uri.EscapeDataString(subject)}" + (student is null ? $"?grade={grade}" : "");
-
-    private static string SubjectGlyph(string subject) => subject switch
-    {
-        Subjects.Geometry => "90°",
-        Subjects.Informatics => "01",
-        _ => "x²",
-    };
-
-    private static string SubjectNote(string subject) => subject switch
-    {
-        Subjects.Geometry => "Планиметрия, векторы и стереометрия. Пройди самотесты, чтобы увидеть, что уже знаешь.",
-        Subjects.Informatics => "Системы счисления, Python и алгоритмы. Пройди самотесты, чтобы увидеть, что уже знаешь.",
-        _ => "Алгебра от степеней до производной. Пройди самотесты, чтобы увидеть, что уже знаешь.",
-    };
 }
