@@ -15,6 +15,10 @@
         </nav>
 
         <div class="header-user">
+            <button type="button" class="theme-toggle" onclick="toggleTheme()" title="Сменить тему" aria-label="Сменить тему: светлая или тёмная">
+                <i class="bi bi-moon-stars" aria-hidden="true"></i>
+                <i class="bi bi-sun" aria-hidden="true"></i>
+            </button>
             <AuthorizeView>
                 <Authorized>
                     <span class="user-chip" title="@context.User.Identity?.Name">

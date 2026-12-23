@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-bs-theme="@Theme">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -18,5 +18,18 @@
 <body>
     <Routes />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
+    <script>
+        function toggleTheme() {
+            const theme = document.documentElement.dataset.bsTheme === "dark" ? "light" : "dark";
+            document.documentElement.dataset.bsTheme = theme;
+            document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax`;
+        }
+    </script>
 </body>
 </html>
+
+@code {
+    [CascadingParameter] private HttpContext? Http { get; set; }
+
+    private string Theme => Http?.Request.Cookies["theme"] == "dark" ? "dark" : "light";
+}
